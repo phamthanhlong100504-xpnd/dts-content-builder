@@ -24,6 +24,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -104,6 +105,10 @@ public class ChapterServiceImpl implements ChapterService {
         ChapterEntity chapter = chapterRepository.findByIdAndDeletedAtIsNull(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Chapter not found with ID: " + id));
 
+        if (!chapter.getCreatedBy().equals(userId)) {
+            throw new AccessDeniedException("You do not have permission to modify this chapter.");
+        }
+
         // Check if changing to PUBLISHED
         if (request.getStatus() == ChapterStatus.PUBLISHED && chapter.getStatus() == ChapterStatus.DRAFT) {
             long blockCount = questionBlockRepository.countByChapterIdAndDeletedAtIsNull(id);
@@ -153,6 +158,10 @@ public class ChapterServiceImpl implements ChapterService {
     public void deleteChapter(UUID id, UUID userId) {
         ChapterEntity chapter = chapterRepository.findByIdAndDeletedAtIsNull(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Chapter not found with ID: " + id));
+
+        if (!chapter.getCreatedBy().equals(userId)) {
+            throw new AccessDeniedException("You do not have permission to delete this chapter.");
+        }
 
         if (chapter.getStatus() != ChapterStatus.DRAFT) {
             throw new BusinessValidationException("Only DRAFT chapters can be soft-deleted. Archive it instead.");

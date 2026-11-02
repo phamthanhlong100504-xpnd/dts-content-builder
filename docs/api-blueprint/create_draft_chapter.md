@@ -78,7 +78,7 @@
    - Gọi xuống Service Layer phương thức `createChapter(request, userId, "DRAFT")`.
 
 2. **Service Layer**:
-   - Kiểm tra quyền hạn (Permission Validation): Xác minh `userId` có quyền tạo nội dung tài liệu (`chapters:create` permission).
+   - Kiểm tra quyền hạn: Xác thực người dùng qua JWT và xác minh quyền tạo nội dung (`chapters:create` permission via `@PreAuthorize`).
    - Khởi tạo giao dịch cơ sở dữ liệu (`@Transactional`).
    - Tạo thực thể Chapter mới, gán `id = gen_random_uuid()`, `status = "DRAFT"`, `createdBy = userId`, `createdAt = CURRENT_TIMESTAMP`.
    - Thực hiện lưu Chapter xuống DB qua Repository Layer.

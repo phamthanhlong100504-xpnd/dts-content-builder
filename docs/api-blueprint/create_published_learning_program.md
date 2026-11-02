@@ -72,7 +72,7 @@
    - Trích xuất `userId` và gọi Service Layer phương thức `createLearningProgram(request, userId, "PUBLISHED")`.
 
 2. **Service Layer**:
-   - Kiểm tra quyền hạn xuất bản nội dung (`learning-programs:update` permission).
+   - Kiểm tra quyền hạn tạo/xuất bản nội dung (`learning-programs:create` permission).
    - Kiểm tra tính duy nhất của `code` (nếu có).
    - **Strict Business Validation cho trạng thái PUBLISHED**:
      - Mảng `chapterBlocks` phải được cung cấp và có tối thiểu 1 phần tử.

@@ -69,7 +69,7 @@
    - Trích xuất `userId` và gọi Service Layer phương thức `createChapter(request, userId, "PUBLISHED")`.
 
 2. **Service Layer**:
-   - Kiểm tra quyền hạn xuất bản nội dung (`chapters:update` permission).
+   - Kiểm tra quyền hạn: Yêu cầu cả quyền tạo và xuất bản nội dung (`chapters:create` và `chapters:update` permission).
    - **Strict Business Validation cho trạng thái PUBLISHED**:
      - Mảng `questionBlocks` phải được cung cấp và có tối thiểu 1 phần tử.
      - Nếu `questionId` được cung cấp trong bất kỳ phần tử nào, kiểm tra sự tồn tại của câu hỏi trong bảng `questions` (`deleted_at IS NULL`).
