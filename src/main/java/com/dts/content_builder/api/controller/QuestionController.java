@@ -47,7 +47,7 @@ public class QuestionController {
 
     @PostMapping("/published")
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasAuthority('PERM_questions:create')")
+    @PreAuthorize("denyAll()")
     public QuestionResponse createPublishedQuestion(
             @Valid @RequestBody CreateQuestionRequest request,
             @AuthenticationPrincipal UUID userId) {

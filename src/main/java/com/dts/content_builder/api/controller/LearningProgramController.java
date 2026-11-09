@@ -43,7 +43,7 @@ public class LearningProgramController {
 
     @org.springframework.web.bind.annotation.PostMapping("/published")
     @org.springframework.web.bind.annotation.ResponseStatus(org.springframework.http.HttpStatus.CREATED)
-    @PreAuthorize("hasAuthority('PERM_learning-programs:create')")
+    @PreAuthorize("denyAll()")
     public LearningProgramResponse createPublishedLearningProgram(
             @jakarta.validation.Valid @org.springframework.web.bind.annotation.RequestBody com.dts.content_builder.api.form.CreatePublishedLearningProgramRequest request,
             @org.springframework.security.core.annotation.AuthenticationPrincipal UUID userId) {

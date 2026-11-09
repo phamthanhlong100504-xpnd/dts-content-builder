@@ -29,7 +29,7 @@ public class TrafficSignController {
     // Tao ban nhap
     @PostMapping("/draft")
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('ADMIN') and hasAuthority('PERM_traffic-signs:create')")
     public TrafficSignResponse createDraft(
             @Valid @RequestBody CreateTrafficSignRequest request,
             @AuthenticationPrincipal UUID userId
@@ -40,7 +40,7 @@ public class TrafficSignController {
     // Tao bien bao da xuat ban
     @PostMapping("/published")
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("denyAll()")
     public TrafficSignResponse createPublished(
             @Valid @RequestBody CreateTrafficSignRequest request,
             @AuthenticationPrincipal UUID userId
@@ -50,7 +50,7 @@ public class TrafficSignController {
 
     // Lay danh sach bien bao da PUBLISHED
     @GetMapping
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("hasAuthority('PERM_traffic-signs:read')")
     public PageResponse<TrafficSignResponse> listPublished(
             @RequestParam String bankVersion,
             @RequestParam(required = false) String category,
@@ -71,7 +71,7 @@ public class TrafficSignController {
 
     // Lay chi tiet bien bao da PUBLISHED
     @GetMapping("/{id}")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("hasAuthority('PERM_traffic-signs:read')")
     public TrafficSignResponse getPublishedById(
             @PathVariable UUID id
     ) {

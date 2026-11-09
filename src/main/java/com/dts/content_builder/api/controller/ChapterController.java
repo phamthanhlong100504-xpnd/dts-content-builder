@@ -44,7 +44,7 @@ public class ChapterController {
 
     @PostMapping("/published")
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasAuthority('PERM_chapters:create') and hasAuthority('PERM_chapters:update')")
+    @PreAuthorize("denyAll()")
     public ChapterDetailResponse createPublishedChapter(
             @Valid @RequestBody CreatePublishedChapterRequest request,
             @AuthenticationPrincipal UUID userId) {

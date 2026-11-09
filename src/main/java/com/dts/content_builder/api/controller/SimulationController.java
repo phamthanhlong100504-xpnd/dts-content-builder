@@ -6,6 +6,7 @@ import com.dts.content_builder.api.response.SimulationEvaluationResponse;
 import com.dts.content_builder.application.service.SimulationService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/content-builder/simulations")
 @RequiredArgsConstructor
+@PreAuthorize("hasRole('ADMIN') and hasAuthority('PERM_simulation-scenarios:read')")
 public class SimulationController {
 
     private final SimulationService simulationService;

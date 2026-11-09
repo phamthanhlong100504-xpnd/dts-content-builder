@@ -59,7 +59,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
             SecurityContextHolder.getContext().setAuthentication(authentication);
         } catch (Exception e) {
-            log.debug("JWT authentication failed: {}", e.getMessage());
+            SecurityContextHolder.clearContext();
+            log.debug("JWT authentication failed");
         }
 
         filterChain.doFilter(request, response);

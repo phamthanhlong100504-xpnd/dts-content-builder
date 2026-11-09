@@ -29,7 +29,7 @@ public class MemoryTipController {
     // Tao meo ghi nho o trang thai DRAFT
     @PostMapping("/draft")
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('ADMIN') and hasAuthority('PERM_memory-tips:create')")
     public MemoryTipResponse createDraft(
             @Valid @RequestBody CreateMemoryTipRequest request,
             @AuthenticationPrincipal UUID userId
@@ -40,7 +40,7 @@ public class MemoryTipController {
     // Tao va xuat ban meo ghi nho
     @PostMapping("/published")
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("denyAll()")
     public MemoryTipResponse createPublished(
             @Valid @RequestBody CreateMemoryTipRequest request,
             @AuthenticationPrincipal UUID userId
@@ -50,7 +50,7 @@ public class MemoryTipController {
 
     // Lay danh sach meo da PUBLISHED
     @GetMapping
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("hasAuthority('PERM_memory-tips:read')")
     public PageResponse<MemoryTipResponse> listPublished(
             @RequestParam String bankVersion,
             @RequestParam(required = false) String keyword,
@@ -69,7 +69,7 @@ public class MemoryTipController {
 
     // Lay chi tiet mot meo da PUBLISHED
     @GetMapping("/{id}")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("hasAuthority('PERM_memory-tips:read')")
     public MemoryTipResponse getPublishedById(
             @PathVariable UUID id
     ) {

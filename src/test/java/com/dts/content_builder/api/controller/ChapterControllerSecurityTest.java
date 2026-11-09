@@ -26,6 +26,7 @@ import java.util.UUID;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 @WebMvcTest(controllers = ChapterController.class)
 @Import(SecurityConfig.class) // Ensures MethodSecurity (PreAuthorize) is active
@@ -55,7 +56,7 @@ public class ChapterControllerSecurityTest {
         mockMvc.perform(post("/api/v1/content-builder/chapters/draft")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(req)))
-                .andExpect(status().isForbidden()); // Spring Security returns 403 by default without AuthenticationEntryPoint
+                .andExpect(status().isUnauthorized()); // Explicit AuthenticationEntryPoint returns 401
     }
 
     @Test
@@ -100,8 +101,10 @@ public class ChapterControllerSecurityTest {
     }
 
     @Test
-    @WithMockUser(authorities = {"PERM_chapters:create", "PERM_chapters:update"})
-    public void testCreatePublished_CorrectPermissions_Returns201() throws Exception {
+    @WithMockUser(authorities = {"PERM_chapters:create", "PERM_chapters:update", "PERM_chapters:publish"})
+    public void testCreatePublished_EvenAllLegacyPermissions_Returns403WithoutServiceCall() throws Exception {
+        // The legacy direct-publish endpoint has an intentional denyAll() guard.
+        // The review/release workflow is the only allowed publication path.
         CreatePublishedChapterRequest req = new CreatePublishedChapterRequest();
         req.setTitle("Test Title");
         req.setQuestionBlocks(List.of(new QuestionBlockItemRequest(null, null, "Block 1", 0, null)));
@@ -109,7 +112,8 @@ public class ChapterControllerSecurityTest {
         mockMvc.perform(post("/api/v1/content-builder/chapters/published")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(req)))
-                .andExpect(status().isCreated());
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(chapterService);
     }
 
     // ==========================================

@@ -10,6 +10,7 @@ import com.dts.content_builder.config.SecurityConfig;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
@@ -31,6 +32,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(controllers = SimulationController.class)
 @Import(SecurityConfig.class)
+@WithMockUser(authorities = {"ROLE_ADMIN", "PERM_simulation-scenarios:read"})
 public class SimulationControllerTest {
 
     @Autowired

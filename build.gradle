@@ -45,6 +45,8 @@ dependencies {
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
 	testImplementation 'org.springframework.security:spring-security-test'
 	testImplementation 'com.h2database:h2'
+	testImplementation 'org.testcontainers:postgresql'
+	testImplementation 'org.testcontainers:junit-jupiter'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
@@ -57,4 +59,12 @@ tasks.named('test') {
 
 tasks.named('bootRun') {
 	systemProperty "user.timezone", "Asia/Ho_Chi_Minh"
+}
+
+// Portable content only: environment Media IDs are resolved through API after deployment.
+tasks.named('processResources') {
+    from('data/simulations/dts-simulation-120-video-v1') {
+        include 'simulation-scenarios.json', 'asset-manifest-v2.json', 'simulation-exam-sets.json'
+        into 'simulation-source'
+    }
 }

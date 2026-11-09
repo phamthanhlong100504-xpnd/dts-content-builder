@@ -11,4 +11,5 @@ import org.springframework.context.annotation.Configuration;
 @Setter
 public class JwtProperties {
     private String secret;
+    private String issuer = "dts-identity-service";
 }
