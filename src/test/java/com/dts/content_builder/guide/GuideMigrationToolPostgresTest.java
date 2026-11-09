@@ -1,0 +1,27 @@
+package com.dts.content_builder.guide;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import java.nio.file.*;
+import java.util.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+@Testcontainers
+class GuideMigrationToolPostgresTest {
+    @Container static final PostgreSQLContainer<?> postgres=new PostgreSQLContainer<>("postgres:16-alpine");
+    Path scripts()throws Exception {Path p=Files.createTempDirectory("guide-v7-fixture-");for(String name:List.of(GuideMigrationTool.V6,GuideMigrationTool.SCRIPT))Files.writeString(p.resolve(name),GuideTestDatabase.resource(name));return p;}
+    Map<String,Object> execute(GuideTestDatabase d,String mode,Path scripts)throws Exception {return GuideMigrationTool.execute(mode,d.name(),scripts,new GuideMigrationTool.ConnectionSource(d.url(),postgres.getUsername(),postgres.getPassword(),true),new DriverManagerDataSource(d.url(),postgres.getUsername(),postgres.getPassword()));}
+    @Test void checkIsReadOnlyAndDoesNotInstallGuide()throws Exception {var d=GuideTestDatabase.create(postgres,true);var before=d.preserved();var result=execute(d,"check",scripts());assertEquals(true,result.get("Passed"));assertEquals(0,result.get("MigrationsExecuted"));assertEquals(false,result.get("Version7Recorded"));assertEquals(before,d.preserved());}
+    @Test void legacyBaseline1PlusV6UpgradesOnlyV7AndPreservesEverythingElse()throws Exception {var d=GuideTestDatabase.create(postgres,true);var result=execute(d,"migrate",scripts());assertEquals(true,result.get("Passed"));assertEquals(1,result.get("MigrationsExecuted"));assertEquals(true,result.get("Version7Recorded"));assertEquals(List.of("1","6","7"),d.jdbc().queryForList("SELECT version FROM flyway_schema_history ORDER BY installed_rank",String.class));assertEquals(true,result.get("ExistingTheoryAndBankRowsAndSchemaUnchanged"));}
+    @Test void completeHistoricalChainIsValidatedBeforeV7()throws Exception {var d=GuideTestDatabase.create(postgres,false);assertEquals(true,execute(d,"check",scripts()).get("Passed"));assertEquals(1,execute(d,"migrate",scripts()).get("MigrationsExecuted"));assertEquals(List.of("2","3","4","5","6","7"),d.jdbc().queryForList("SELECT version FROM flyway_schema_history ORDER BY installed_rank",String.class));}
+    @Test void repeatingMigrationAndCheckNeverResetDraftOrPublication()throws Exception {var d=GuideTestDatabase.create(postgres,true);var dir=scripts();execute(d,"migrate",dir);var content=new GuideContent(new com.fasterxml.jackson.databind.ObjectMapper());var actor=UUID.randomUUID();d.repository().save(new GuideModel.Save(1,content.template()),actor);d.repository().publish(2,actor,content);var before=d.repository().state();assertEquals(0,execute(d,"migrate",dir).get("MigrationsExecuted"));assertEquals(true,execute(d,"check",dir).get("Passed"));assertEquals(before,d.repository().state());}
+    @Test void sourceDriftOrAdditionalMigrationIsRejectedBeforeDatabaseWrite()throws Exception {var d=GuideTestDatabase.create(postgres,true);var dir=scripts();Files.writeString(dir.resolve(GuideMigrationTool.SCRIPT),"-- fixture corruption");var before=d.preserved();assertThrows(IllegalStateException.class,()->execute(d,"migrate",dir));assertEquals(before,d.preserved());var extra=scripts();Files.writeString(extra.resolve("V8__fixture.sql"),"SELECT 1;");assertThrows(IllegalStateException.class,()->execute(d,"check",extra));}
+    @Test void wrongDatabaseNameIsRejected()throws Exception {var d=GuideTestDatabase.create(postgres,true);assertThrows(IllegalStateException.class,()->GuideMigrationTool.execute("check","wrong",scripts(),new GuideMigrationTool.ConnectionSource(d.url(),postgres.getUsername(),postgres.getPassword(),true),d.ds()));}
+    @Test void wrongHistoricalChecksumIsRejectedWithoutRepair()throws Exception {var d=GuideTestDatabase.create(postgres,false);d.jdbc().update("UPDATE flyway_schema_history SET checksum=0 WHERE version='3'");var before=d.preserved();assertThrows(IllegalStateException.class,()->execute(d,"migrate",scripts()));assertEquals(before,d.preserved());}
+    @Test void untrackedPartialGuideSchemaIsRejected()throws Exception {var d=GuideTestDatabase.create(postgres,true);d.jdbc().execute("CREATE TABLE simulation_guide_page (fixture int)");assertThrows(IllegalStateException.class,()->execute(d,"migrate",scripts()));assertEquals(0L,d.jdbc().queryForObject("SELECT count(*) FROM flyway_schema_history WHERE version='7'",Long.class));}
+    @Test void checkConnectionRejectsWrites()throws Exception {var d=GuideTestDatabase.create(postgres,true);var read=new GuideMigrationTool.ConnectionSource(d.url(),postgres.getUsername(),postgres.getPassword(),true);try(var c=read.getConnection();var st=c.createStatement()){assertTrue(c.isReadOnly());assertThrows(java.sql.SQLException.class,()->st.execute("CREATE TABLE fixture_forbidden (id int)"));}}
+    @Test void missingHistoricalV6IsRejectedInsteadOfRunningOlderMigrations()throws Exception {var d=GuideTestDatabase.create(postgres,true);d.jdbc().update("DELETE FROM flyway_schema_history WHERE version='6'");assertThrows(IllegalStateException.class,()->execute(d,"migrate",scripts()));assertEquals(List.of("1"),d.jdbc().queryForList("SELECT version FROM flyway_schema_history ORDER BY installed_rank",String.class));}
+}
