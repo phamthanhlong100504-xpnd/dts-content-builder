@@ -1,0 +1,12 @@
+{
+  "tool_id": "dts-content-bank-v6-repository-runner-v1-20261101",
+  "revision": 1,
+  "tool_sha256": {
+    "Run-ContentBankV6.ps1": "441e2bc3eb57aebe4305d17c3a425fc27a3dcc59aa73fe4d7b39e0d0cc451230",
+    "Run-ContentBankV6.py": "11b3c82e07ae559078c5963e6f5a19ead0a9a224f5e54c1de14510bac5c4c1d9",
+    "tool/build.gradle": "4ff222e873e85ad9e93e59501993ee29a69885b8a7dbb70477948bd56119f63a",
+    "tool/settings.gradle": "433652b61c0bb3d6535ebdc57439cc39aff26f2355e028d8ef8ba3eced4646e8",
+    "tool/src/main/java/com/dts/ops/ContentBankV6Upgrade.java": "d24f3be1cdd8ee6d25ac085f83ed94dd60a804932ce3f9b934864353098af3b4",
+    "tool/src/test/java/com/dts/ops/ContentBankV6UpgradeTest.java": "2738874959ad38e3a5982515170bfed032e3b7a24d75e807224f4d49727f60e3"
+  }
+}

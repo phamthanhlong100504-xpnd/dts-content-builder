@@ -1,0 +1,22 @@
+plugins { id 'java' }
+java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
+repositories { mavenCentral() }
+dependencies {
+    implementation platform('org.springframework.boot:spring-boot-dependencies:3.3.2')
+    implementation 'org.flywaydb:flyway-core'
+    implementation 'org.flywaydb:flyway-database-postgresql'
+    implementation 'com.fasterxml.jackson.core:jackson-databind'
+    runtimeOnly 'org.postgresql:postgresql'
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation 'org.testcontainers:postgresql'
+    testImplementation 'org.testcontainers:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+tasks.named('test') { useJUnitPlatform(); systemProperty 'api.version', '1.44' }
+def migrationJava = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+tasks.register('writeMigrationClasspath') {
+    doLast {
+        file('build/runtime-classpath.txt').text = sourceSets.main.runtimeClasspath.asPath
+        file('build/java-executable.txt').text = migrationJava.get().executablePath.asFile.absolutePath
+    }
+}
