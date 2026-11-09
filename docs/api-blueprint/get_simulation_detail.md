@@ -8,7 +8,7 @@ Tuân thủ tiêu chuẩn kiến trúc `/api/{version}/{service}/{object}/` và 
 ## Part 0 — Classification & Identity
 
 - **API Name**: Get Simulation Detail
-- **API Type**: Public / Learner Practice
+- **API Type**: Authenticated / Admin Diagnostics
 - **Module**: `content-builder`
 - **Feature**: Driving Simulation Practice
 - **Description**: Tra cứu và lấy toàn bộ thông tin chi tiết của một tình huống mô phỏng theo UUID hoặc số thứ tự kịch bản (từ `1` đến `120`). Trả về tiêu đề kịch bản, thời lượng video, media ID video và thumbnail, mẹo nhận biết, dấu hiệu nguy hiểm và mốc thời gian chấm điểm (`scoringTimeline`).
@@ -16,6 +16,8 @@ Tuân thủ tiêu chuẩn kiến trúc `/api/{version}/{service}/{object}/` và 
 - **Related Services**: `dts-media` (phục vụ streaming video / thumbnail qua Media ID)
 
 ---
+
+> API mô phỏng kiểu cũ dành cho ADMIN có `simulation-scenarios:read`, không dùng làm endpoint học viên của Card 01. Response giữ nguyên; evaluate không tạo attempt/kết quả/tiến độ. Thiếu/sai JWT: 401; thiếu role hoặc permission: 403. Luồng học viên sẽ được quản lý tại Practice.
 
 ## Part 1 — API Contract
 
@@ -36,7 +38,7 @@ Tuân thủ tiêu chuẩn kiến trúc `/api/{version}/{service}/{object}/` và 
 | Tên Header | Kiểu dữ liệu | Bắt buộc | Mô tả |
 |---|---|---|---|
 | `Accept` | String | Không | `application/json` |
-| `Authorization` | String | Không | Bearer JWT Token của học viên (nếu đã đăng nhập) |
+| `Authorization` | String | Có | Bearer JWT ADMIN với permission `simulation-scenarios:read` |
 
 #### Request Body
 - Không có (None)

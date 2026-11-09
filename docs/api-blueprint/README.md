@@ -78,3 +78,15 @@ Không có endpoint `/import` mới được tạo bởi các Python tools. Chú
 - 13 file `.md` trong đợt tài liệu: 10 blueprint endpoint mới, cập nhật `get_questions_metadata.md`, thêm Contract Notes và chỉ mục này.
 - Giữ nguyên Java, SQL migration, JSON/WebP, cấu hình và các blueprint lịch sử khác. Không chạy migration hoặc sửa nghiệp vụ trong bước viết tài liệu.
 - Chưa có thao tác push/merge khi tạo các tài liệu này. Tiếp tục commit tài liệu trên cùng nhánh feature đang dùng rồi kiểm tra trước push.
+
+## Quyền phục vụ bước nền mô phỏng
+
+Simulation detail/evaluate kiểu cũ yêu cầu ADMIN + `simulation-scenarios:read`; Traffic Sign và Memory Tip dùng permission read/create tương ứng, tạo còn cần ADMIN. Xem ma trận và contract 401/403 trong [contract notes](content_builder_contract_notes.md). Identity V12 đã cấp các permission này. Bước này không công bố ngân hàng 120 tình huống hoặc tạo tiến độ mô phỏng; các service, dữ liệu và migration lý thuyết giữ nguyên.
+
+
+- [Ngân hàng mô phỏng Card 01 — source, resolve, import, publish và source nội bộ](simulation_banks.md).
+
+
+## Hướng dẫn mô phỏng Card 04
+
+Xem [Hướng dẫn SIM-06](simulation_guide.md): quyền, draft/preview/publish/history, revision conflict, V7 và hợp đồng bàn giao frontend.

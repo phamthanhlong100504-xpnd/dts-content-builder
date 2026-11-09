@@ -113,3 +113,14 @@ python tools/dts_simulation_data.py verify-media --repo . --inventory "<STATE_DI
 Kết quả audit và SHA-256 xác nhận dữ liệu lưu trữ, **không thay thế** kiểm thử CORS/giải mã video trên giao diện thực, độ chính xác vị trí chấm điểm theo từng cảnh, phân quyền truy cập, hiệu năng và quyền sử dụng/phân phối nội dung. Các mốc `scoring_timeline` mới được kiểm tra **thứ tự toán học**, chưa đối chiếu hình ảnh thực. `passing_score=35` có trong JSON nguồn nhưng **chưa được phép dùng để quyết định đạt/trượt trên sản phẩm khi chưa duyệt nghiệp vụ**.
 
 **Trạng thái đối chứng local khi lập tài liệu:** 120 video MP4 mới và 120 ảnh WebP đã đạt `READY=240/240`, Range `206=120/120`, SHA-256 tải từ MinIO `240/240`; video mẫu 001 phát/tua thành công trong Chrome. Kết quả này là chứng cứ **trên môi trường đã thử**, không tự động xác nhận mọi máy hoặc cấu hình triển khai khác.
+
+
+## Ngân hàng Card 01 và tài nguyên MP4 v2
+
+`simulation-scenarios.json` giữ nguyên nội dung và timeline nguồn. Manifest mới `asset-manifest-v2.json` mô tả 120 MP4 H.264 và 120 WebP bằng đường dẫn logic, tên file, MIME, kích thước, SHA-256 và thời lượng container; không chứa Media ID môi trường, URL có chữ ký hay đường dẫn Windows.
+
+Inventory và media-map cũ được giữ để đối chiếu lịch sử, không dùng làm binding cho ngân hàng mới. Kiểm kê local ngày 01/11/2026 cho thấy cả 240 tài nguyên chuẩn hóa khác SHA/kích thước trong inventory cũ; mỗi tình huống có một cặp tài nguyên hợp lệ và cả 120 timeline đều nằm trong thời lượng thực. Tình huống 70 dài 58.000 ms, cửa sổ điểm kết thúc 42.300 ms. Các bản cùng tên khác SHA được giữ nguyên và không được chọn. Không sửa timeline để khớp inventory cũ.
+
+Dùng API `simulation-banks`: resolve Media theo tên/MIME, Range, kích thước và toàn bộ SHA; import tạo DRAFT; publish kiểm tra lại và công bố nguyên bộ trong một transaction. Mỗi môi trường tự resolve Media ID. Không dùng importer legacy ghi vào bảng questions/chapters cho Card 01. Video cũ PRIVATE trong bucket `media` được giữ nguyên; không cần chuyển sang `media-private`.
+
+Bằng chứng nguồn xác minh container/codec, metadata ảnh và SHA; không khẳng định đã giải mã từng frame hoặc nghiệm thu UI. Xem [API ngân hàng mô phỏng](../../../docs/api-blueprint/simulation_banks.md).

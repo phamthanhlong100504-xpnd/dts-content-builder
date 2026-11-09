@@ -7,7 +7,7 @@ Tài liệu mô tả **hành vi code hiện tại**, theo source local đã ch�
 ## Part 0 — Classification & Identity
 
 - **API Name**: Get Published TrafficSign Detail.
-- **API Type**: Authenticated API; tạo nội dung dành cho admin, đọc dành cho người dùng đã xác thực.
+- **API Type**: Authenticated API; tạo nội dung cần ADMIN + permission create; đọc cần permission read tương ứng.
 - **Module**: `content-builder`.
 - **Feature**: Reference Content.
 - **Description**: Đọc một biển báo theo UUID của bản ghi Content Builder; chỉ đọc PUBLISHED chưa soft-delete.
@@ -30,7 +30,7 @@ Tài liệu mô tả **hành vi code hiện tại**, theo source local đã ch�
 
 | Name | Type | Required | Description |
 |---|---|---|---|
-| `Authorization` | String | Có | `Bearer <JWT>` hợp lệ; người dùng đã xác thực. |
+| `Authorization` | String | Có | `Bearer <JWT>` hợp lệ và permission `traffic-signs:read`. |
 | `X-Request-ID` | String | Không | Trace ID; filter tự sinh UUID nếu thiếu/trống và echo header này vào response. |
 
 `JwtAuthenticationFilter` giữ nguyên chuỗi role trong JWT; quyền admin tương ứng `ROLE_ADMIN`. Không gửi `createdBy`, `status` hoặc thời điểm xuất bản để tự chọn danh tính/trạng thái.
@@ -106,7 +106,7 @@ Lỗi tại security filter/ingress có thể khác `ErrorResponse`. Lỗi bind 
 
 ## Part 2 — Processing Specification
 
-1. **Controller Layer**: yêu cầu `isAuthenticated()`, bind UUID; gọi `TrafficSignService.getPublishedById(id)`.
+1. **Controller Layer**: yêu cầu `PERM_traffic-signs:read`, bind UUID; gọi `TrafficSignService.getPublishedById(id)`.
 2. **Service Layer**: truy vấn `findByIdAndDeletedAtIsNull`; không thấy thì ném ResourceNotFoundException. Nếu entity không PUBLISHED cũng ném cùng loại ngoại lệ.
 3. **Mapper Layer**: trả `TrafficSignResponse` trực tiếp, không có wrapper và không trả audit fields.
 4. **External Interaction**: không phát sinh gọi Media/Identity ở service đọc detail.

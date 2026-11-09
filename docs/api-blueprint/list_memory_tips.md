@@ -7,7 +7,7 @@ Tài liệu mô tả **hành vi code hiện tại**, theo source local đã ch�
 ## Part 0 — Classification & Identity
 
 - **API Name**: List Published Memory Tips.
-- **API Type**: Authenticated API; tạo nội dung dành cho admin, đọc dành cho người dùng đã xác thực.
+- **API Type**: Authenticated API; tạo nội dung cần ADMIN + permission create; đọc cần permission read tương ứng.
 - **Module**: `content-builder`.
 - **Feature**: Reference Content.
 - **Description**: Liệt kê mẹo ghi nhớ PUBLISHED, chưa soft-delete, trong đúng bankVersion; hỗ trợ tìm kiếm và phân trang.
@@ -30,7 +30,7 @@ Tài liệu mô tả **hành vi code hiện tại**, theo source local đã ch�
 
 | Name | Type | Required | Description |
 |---|---|---|---|
-| `Authorization` | String | Có | `Bearer <JWT>` hợp lệ; người dùng đã xác thực. |
+| `Authorization` | String | Có | `Bearer <JWT>` hợp lệ và permission `memory-tips:read`. |
 | `X-Request-ID` | String | Không | Trace ID; filter tự sinh UUID nếu thiếu/trống và echo header này vào response. |
 
 `JwtAuthenticationFilter` giữ nguyên chuỗi role trong JWT; quyền admin tương ứng `ROLE_ADMIN`. Không gửi `createdBy`, `status` hoặc thời điểm xuất bản để tự chọn danh tính/trạng thái.
@@ -119,7 +119,7 @@ Lỗi tại security filter/ingress có thể khác `ErrorResponse`. Lỗi bind 
 
 ## Part 2 — Processing Specification
 
-1. **Controller Layer**: yêu cầu `isAuthenticated()`, bind filter/Pageable; gọi `MemoryTipService.listPublished`.
+1. **Controller Layer**: yêu cầu `PERM_memory-tips:read`, bind filter/Pageable; gọi `MemoryTipService.listPublished`.
 2. **Service Layer**: `@Transactional(readOnly=true)`; từ chối bankVersion blank. Tạo JPA Specification với `bankVersion`, `status=PUBLISHED`, `deletedAt IS NULL`.
 3. **Filter / Repository Layer**: keyword được ghép `%keyword%` cho title; repository `findAll(specification, pageable)` trả Page; map từng entity sang response rồi `PageResponse.of`.
 4. **External Interaction**: không gọi Media hoặc các service khác; response giữ Media UUID nếu có.

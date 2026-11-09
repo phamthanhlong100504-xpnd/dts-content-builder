@@ -7,7 +7,7 @@ Tài liệu mô tả **hành vi code hiện tại**, theo source local đã ch�
 ## Part 0 — Classification & Identity
 
 - **API Name**: Create Published MemoryTip.
-- **API Type**: Authenticated API; tạo nội dung dành cho admin, đọc dành cho người dùng đã xác thực.
+- **API Type**: Authenticated API; tạo nội dung cần ADMIN + permission create; đọc cần permission read tương ứng.
 - **Module**: `content-builder`.
 - **Feature**: Reference Content.
 - **Description**: Tạo một bản ghi mẹo ghi nhớ mới ở trạng thái `PUBLISHED`. Endpoint tự chọn trạng thái; cùng bộ validation đầu vào cho draft và published.
@@ -30,7 +30,7 @@ Tài liệu mô tả **hành vi code hiện tại**, theo source local đã ch�
 
 | Name | Type | Required | Description |
 |---|---|---|---|
-| `Authorization` | String | Có | `Bearer <JWT>` hợp lệ; phải có `ROLE_ADMIN`. |
+| `Authorization` | String | Có | `Bearer <JWT>` hợp lệ; phải có `ROLE_ADMIN` và permission `memory-tips:create`. |
 | `X-Request-ID` | String | Không | Trace ID; filter tự sinh UUID nếu thiếu/trống và echo header này vào response. |
 
 `JwtAuthenticationFilter` giữ nguyên chuỗi role trong JWT; quyền admin tương ứng `ROLE_ADMIN`. Không gửi `createdBy`, `status` hoặc thời điểm xuất bản để tự chọn danh tính/trạng thái.
@@ -108,7 +108,7 @@ Lỗi tại security filter/ingress có thể khác `ErrorResponse`. Lỗi bind 
 
 ## Part 2 — Processing Specification
 
-1. **Controller Layer**: yêu cầu `ROLE_ADMIN`; bind JSON, chạy `@Valid`, lấy UUID người gọi từ `@AuthenticationPrincipal`. Gọi `MemoryTipService.createPublished(request, userId)`.
+1. **Controller Layer**: yêu cầu `ROLE_ADMIN` và `PERM_memory-tips:create`; bind JSON, chạy `@Valid`, lấy UUID người gọi từ `@AuthenticationPrincipal`. Gọi `MemoryTipService.createPublished(request, userId)`.
 2. **Service Layer**: kiểm tra dữ liệu bắt buộc và tra trùng `(sourceId, bankVersion)` trên mọi trạng thái chưa soft-delete. Map request sang entity, gán `PUBLISHED`, `createdBy=userId`; gán publishedAt bằng `LocalDateTime.now()`.
 3. **Entity / Repository Layer**: `@PrePersist` điền createdAt/updatedAt, Hibernate sinh UUID; `save` trong giao dịch service `@Transactional`. Mapper trả `MemoryTipResponse`.
 4. **External Interaction**: không gọi Identity/Media qua HTTP trong service này; Identity chỉ là nơi phát JWT trước request.

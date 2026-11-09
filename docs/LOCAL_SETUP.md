@@ -1,6 +1,6 @@
 # Chạy Content Builder từ source của nhóm
 
-Tài liệu này mô tả source đã rà soát ngày 17/10/2026. Java và các migration V2–V5 được giữ nguyên. Source không chứa bản sao dữ liệu cá nhân hay trạng thái database đang chạy trên máy lập trình.
+Tài liệu cập nhật tới bước ngân hàng mô phỏng Card 01 ngày 01/11/2026. Các migration V2–V5 giữ nguyên; V6 tạo miền simulation riêng. Source không chứa bản sao database hoặc Media ID của môi trường khác.
 
 ## Thành phần cần có
 
@@ -44,7 +44,8 @@ psql.exe -X -v ON_ERROR_STOP=1 --single-transaction `
   -f src/main/resources/db/migration/V2__init_question_schema.sql `
   -f src/main/resources/db/migration/V3__init_chapter_schema.sql `
   -f src/main/resources/db/migration/V4__init_learning_program_schema.sql `
-  -f src/main/resources/db/migration/V5__add_reference_content_tables.sql
+  -f src/main/resources/db/migration/V5__add_reference_content_tables.sql `
+  -f src/main/resources/db/migration/V6__add_simulation_banks.sql
 if ($LASTEXITCODE -ne 0) { throw 'Bootstrap failed; stop and review the SQL error.' }
 ```
 
@@ -52,7 +53,7 @@ Nếu dùng client `psql` trong container, có thể sao chép riêng các file 
 
 Bootstrap này tạo schema bằng các file checked-in nhưng **không tạo Flyway history**. Không bật Flyway tự động trên database đã bootstrap theo cách này. Muốn chuyển cách quản lý migration phải có kế hoạch baseline/nâng cấp riêng. V5 không phải script chạy lặp trên database đã có hai bảng reference content.
 
-Các bảng sau bootstrap: `questions`, `question_options`, `chapters`, `question_blocks`, `learning_programs`, `chapter_blocks`, `traffic_signs`, `memory_tips`. Việc SQL chạy thành công trên database mới vẫn phải được xác nhận tại máy nhận; đợt rà soát Git không chạy database.
+Các bảng sau bootstrap V2–V6: `questions`, `question_options`, `chapters`, `question_blocks`, `learning_programs`, `chapter_blocks`, `traffic_signs`, `memory_tips` và ba bảng `simulation_banks`, `simulation_chapters`, `simulation_scenarios`. Việc SQL chạy thành công trên database mới vẫn phải được xác nhận tại máy nhận; đợt rà soát Git không chạy database.
 
 ## Khởi chạy ứng dụng trên máy mới
 
@@ -105,3 +106,45 @@ Thứ tự nạp:
 Map/checkpoint là trạng thái riêng theo môi trường: giữ ở ngoài repo, lưu lại để chạy tiếp khi bị ngắt. Không xóa checkpoint để nhập lại từ đầu, không chép Media UUID từ máy khác và không commit JWT, database dump hoặc MinIO object state. Không chạy lại `prepare_question_bank_2026.py` trên bản release đã chốt vì công cụ đó tái tạo JSON.
 
 Khi code đã push, thành viên khác vẫn cần hoàn thành cấu hình, schema, upload và publish ở môi trường của họ. Riêng repo Content Builder không tái tạo toàn bộ trạng thái Identity, Media, Practice, Examination, Progress và Result của máy hiện tại.
+
+## Authorization cho bước nền mô phỏng
+
+Sau khi apply/verify source, chạy lại Content Builder bằng cấu hình local đang dùng (port8082). `jwt.secret` phải là khóa access của Identity; `jwt.issuer` mặc định `dts-identity-service`, cấu hình `JWT_ISSUER` nếu issuer của môi trường khác. Token mới phải có exp, sub UUID canonical và hai claim roles/permissions là mảng; đăng nhập lại nếu đang dùng token cũ không đủ claim. Không gửi khóa hoặc JWT trong log bàn giao.
+
+Bước này không đổi schema/seed, không có migration mới, không gọi importer DB trực tiếp. V2–V5 và dữ liệu lý thuyết giữ nguyên. Simulation detail/evaluate được giới hạn cho ADMIN + `simulation-scenarios:read`, không thay cho API attempt học viên của Practice. Bước ngân hàng 120 tình huống sẽ có migration riêng trước khi áp dụng DB.
+
+
+## Ngân hàng mô phỏng Card 01
+
+### Schema và migration trước khi import
+
+`spring.flyway.enabled=false` trong source hiện tại: chỉ restart Content Builder **không tự chạy V6**. File `V6__add_simulation_banks.sql` phải có trong checkout trước khi áp dụng DB. Giữ nguyên V2–V5 và checksum cũ.
+
+- **DB trống:** dùng trình tự bootstrap V2–V6 ở trên, với `hibernate.ddl-auto=none` khi khởi động; bootstrap SQL không tự tạo Flyway history.
+- **DB legacy đã có đủ tám bảng lý thuyết, history chỉ BASELINE1:** dùng runner trong `tools/simulation-bank-migration`. Runner chỉ cấp V6 cho Flyway, kiểm dữ liệu/schema cũ trước/sau và ghi nhận V6 bằng Flyway. Cấu hình ứng dụng giữ nguyên.
+- **DB đã có BASELINE1 và đúng SQL V6:** runner xác minh checksum/schema, chạy lại Migrate không thực thi lại V6.
+- **History khác hoặc schema dở dang:** runner dừng để rà soát theo môi trường. Không dùng bootstrap dành cho DB trống trên DB đã có dữ liệu; không sửa history bằng SQL tay hoặc ghi giả các version V2–V5.
+
+Từ repo local chuẩn cổng5435/database content-builder:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/simulation-bank-migration/Run-ContentBankV6.ps1 -Mode Upgrade
+```
+
+Upgrade chạy 10 test PostgreSQL trong container riêng, kiểm DB thật chỉ đọc, rồi chỉ Migrate nếu mọi kiểm tra đạt. `Check` và `Migrate -CheckAudit <AuditPath>` dùng khi cần tách từng bước. Runner tạo project/build/audit ngoài repo, dùng đúng JDK21 Gradle resolve, không cần ZIP cũ hoặc source-kit của người khác. Xem [hướng dẫn runner](../tools/simulation-bank-migration/README.md).
+
+Không bật Flyway quét toàn bộ source trên DB legacy chỉ có baseline1 khi V2–V5 đã tồn tại nhưng chưa được ghi SQL history; việc chuẩn hóa toàn bộ lịch sử cũ là công việc riêng.
+
+### Dịch vụ và quyền
+
+Identity đã chạy V12; Admin có `simulation-scenarios:read/create/publish` và `media:read/manage`. Giữ Media, MinIO và Content Builder chạy. Video cũ PRIVATE ở bucket `media` tiếp tục dùng; upload mới có thể ở `media-private`.
+
+Origin server: `simulation.media-origin` mặc định `http://127.0.0.1:8080`, `simulation.storage-origin` mặc định `http://127.0.0.1:9000`. Với Docker, đặt origin truy cập được từ container và khớp hostname của signed URL. Không lấy origin từ request hoặc ghi credential vào URL.
+
+### Công bố và bàn giao
+
+Sau khi schema V6 có đủ, chạy Plan để resolve 240 Media ID theo manifest v2 và lưu kế hoạch ngoài repo; Import tạo DRAFT rồi Publish. Runtime kiểm bản PUBLISHED hiện hành, pinned version, hash và quyền đọc. Mỗi môi trường tự nạp media/publish theo source và lấy UUID của chính môi trường đó; không chép UUID local của thành viên khác vào code/migration.
+
+Bước đã nghiệm thu gồm 225 backend tests, 10 test migration legacy, áp dụng V6 qua Flyway, Plan 120/240, Import DRAFT, Publish PUBLISHED/current và runtime native/internal Admin. Đây là nghiệm thu ngân hàng Content Builder, không bao gồm Practice attempts/playback hoặc web SIM-01/02/03. Hợp đồng consumer: [simulation_banks.md](api-blueprint/simulation_banks.md).
+
+Sau bản chốt tài liệu/công cụ, bộ patch cũ được giữ làm bằng chứng lần triển khai; kiểm source hiện tại bằng kit handoff mới. Các API và version nội dung/chấm điểm không đổi vì phần này không sửa Java backend hoặc SQL.

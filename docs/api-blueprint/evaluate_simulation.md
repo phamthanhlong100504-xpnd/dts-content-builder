@@ -8,7 +8,7 @@ Tuân thủ tiêu chuẩn kiến trúc `/api/{version}/{service}/{object}/` và 
 ## Part 0 — Classification & Identity
 
 - **API Name**: Evaluate Simulation Response
-- **API Type**: Public / Learner Practice & Examination
+- **API Type**: Authenticated / Admin Diagnostics
 - **Module**: `content-builder`
 - **Feature**: Driving Simulation Scoring & Evaluation
 - **Description**: Nhận thời điểm học viên nhấn phím Space (tính theo giây `selectedSecond` từ đầu video), đối chiếu với mốc thời gian chấm điểm chuẩn của tình huống (`scoringTimeline`) và trả về:
@@ -21,6 +21,8 @@ Tuân thủ tiêu chuẩn kiến trúc `/api/{version}/{service}/{object}/` và 
 
 ---
 
+> API mô phỏng kiểu cũ dành cho ADMIN có `simulation-scenarios:read`, không dùng làm endpoint học viên của Card 01. Response giữ nguyên; evaluate không tạo attempt/kết quả/tiến độ. Thiếu/sai JWT: 401; thiếu role hoặc permission: 403. Luồng học viên sẽ được quản lý tại Practice.
+
 ## Part 1 — API Contract
 
 ### Endpoint
@@ -30,6 +32,8 @@ Tuân thủ tiêu chuẩn kiến trúc `/api/{version}/{service}/{object}/` và 
 - **Content Type**: `application/json`
 
 ### Request
+
+Header bắt buộc: `Authorization: Bearer <ADMIN_JWT>`; token có `ROLE_ADMIN` và permission `simulation-scenarios:read`.
 
 #### Path Variables
 | Tên tham số | Kiểu dữ liệu | Bắt buộc | Mô tả |

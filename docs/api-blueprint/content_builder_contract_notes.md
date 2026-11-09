@@ -25,8 +25,9 @@ Tài liệu dùng chung cho các blueprint nguồn thi, biển báo và mẹo gh
 
 | Nhóm API | Điều kiện tại code |
 |---|---|
-| Tạo biển báo/mẹo draft hoặc published | JWT người dùng hợp lệ, có authority `ROLE_ADMIN` qua `hasRole('ADMIN')` |
-| Danh sách/detail biển báo/mẹo | JWT người dùng hợp lệ; `isAuthenticated()`; chỉ trả PUBLISHED/chưa xóa |
+| Tạo biển báo/mẹo draft hoặc published | JWT hợp lệ, `ROLE_ADMIN` và `PERM_traffic-signs:create` hoặc `PERM_memory-tips:create` theo resource |
+| Danh sách/detail biển báo/mẹo | JWT hợp lệ và `PERM_traffic-signs:read` hoặc `PERM_memory-tips:read` theo resource; chỉ trả PUBLISHED/chưa xóa |
+| Simulation detail/evaluate kiểu cũ | JWT hợp lệ, `ROLE_ADMIN` và `PERM_simulation-scenarios:read`; chỉ dùng chẩn đoán quản trị |
 | Internal bank/metadata/batch | `ExamSourceAccess.requireAccess`: admin có đồng thời `ROLE_ADMIN` và `PERM_questions:read`, **hoặc** service token đúng chuẩn ở header `X-DTS-Exam-Source-Token` |
 
 `JwtAuthenticationFilter` giữ nguyên chuỗi trong claim `roles`; các phần tử claim `permissions` được thêm tiền tố `PERM_`. Chỉ có role admin chưa đủ để đọc nguồn đáp án nội bộ theo nhánh admin. Một JWT học viên thông thường không tự cấp quyền đọc nguồn này.
@@ -123,10 +124,10 @@ Bean Validation message được ghép từ field + default message. Handler gen
 
 1. Missing query parameter, type mismatch khi bind UUID/query và JSON không đọc được chưa có handler riêng trong source. Chúng có thể đi vào handler generic 500; không ghi mặc định là VAL-400 chỉ vì input sai.
 2. DataIntegrityViolationException/vi phạm unique ở DB chưa được map thành 409. Ví dụ trùng sortOrder của mẹo chỉ bị chặn bởi V5, hoặc race giữa check trùng và insert, có thể trả 500. Trùng sourceId/code được service phát hiện trước thì là business 400.
-3. SecurityConfig không cấu hình custom AuthenticationEntryPoint cho từng trường hợp. JwtAuthenticationFilter bắt lỗi token rồi tiếp tục với trạng thái chưa xác thực. Response từ security filter/ingress không được bảo đảm có cùng ErrorResponse hoặc mã 401 cố định. Client xử lý lỗi xác thực/quyền 401/403 phù hợp với đường gọi; không phụ thuộc vào một trường code giả định.
+3. SecurityConfig trả ErrorResponse với 401 cho route cần xác thực nhưng thiếu/sai JWT, kèm WWW-Authenticate: Bearer; quyền không đủ trả 403. JWT bắt buộc đúng chữ ký, issuer (mặc định dts-identity-service), còn hạn và có exp, subject UUID canonical, roles/permissions dạng mảng đúng định dạng. Không suy UUID từ username. Sai JWT xóa context và không ghi token hoặc lỗi JWT thô vào log. Header service token của internal source vẫn do ExamSourceAccess xác minh riêng như trước.
 4. Với internal request đã bind hợp lệ nhưng không vượt ExamSourceAccess, controller ném AccessDeniedException và handler mô tả nhánh 403.
 
-Đây là ghi nhận contract đang có; không bổ sung validation, endpoint, status mapping hoặc thay đổi nghiệp vụ trong đợt viết tài liệu.
+Đợt authorization của mô phỏng cập nhật JWT/permission và status 401/403 ở trên; các giới hạn validation, conflict DB và nghiệp vụ khác vẫn giữ theo source.
 
 ---
 
@@ -138,3 +139,18 @@ Bean Validation message được ghép từ field + default message. Handler gen
 - V5 tạo bảng memory_tips/traffic_signs và unique index có điều kiện deleted_at IS NULL. File migration không tự chạy vì được nhắc trong blueprint. Đọc [LOCAL_SETUP](../LOCAL_SETUP.md) về schema; máy đã có dữ liệu không chạy bootstrap database trống.
 - Dữ liệu Git/ảnh/checkpoint/importer: [CONTENT_BUILDER_SERVICE_GUIDE](../../CONTENT_BUILDER_SERVICE_GUIDE.md), [DEPLOY_REFERENCE_CONTENT](../../DEPLOY_REFERENCE_CONTENT.md), [REFERENCE_CONTENT_RELEASE_README](../../REFERENCE_CONTENT_RELEASE_README.md).
 - Không có Redis cache, audit-event bus, metric mới hoặc Media HTTP validation được tự thêm bởi tài liệu này. Không dùng các đề xuất trong blueprint lịch sử để khẳng định chúng đã chạy.
+
+
+### Ngân hàng mô phỏng Card 01
+
+Prefix mới `/api/v1/content-builder/simulation-banks` dùng miền dữ liệu `simulation_*` từ V6. Legacy `/simulations/{scenarioNumber}` giữ nguyên là công cụ chẩn đoán riêng. Snapshot chứa timeline và gợi ý chỉ dành cho Admin hoặc Practice có token source chuyên biệt. Frontend học viên nhận dữ liệu đã lọc và trạng thái học qua Practice. [Contract, phân quyền và idempotency](simulation_banks.md).
+
+
+### V6 trên DB legacy
+
+Cấu hình Flyway của ứng dụng đang tắt. Việc nâng cấp V6 phải thực hiện trước import bằng quy trình phù hợp history thực tế; DB baseline1 đã có bảng lý thuyết dùng [runner trong repo](../../tools/simulation-bank-migration/README.md). Runner giữ lịch sử cũ, chỉ ghi migration V6 thực thi bởi Flyway. [LOCAL_SETUP](../LOCAL_SETUP.md) phân biệt DB trống, legacy baseline1 và history khác. Version/source contract của ngân hàng và các API lý thuyết không đổi trong bản chốt tài liệu/công cụ.
+
+
+## Hướng dẫn mô phỏng Card 04
+
+Miền guide riêng dùng success DTO trực tiếp và no-store; Admin cần ROLE_ADMIN cùng simulation-guides:read/update/publish theo action. Learner dùng simulations:read và chỉ đọc bản công bố. Xem [contract SIM-06](simulation_guide.md) để phân biệt nội dung biên tập, preview và trạng thái Thi thử do backend quyết định.

@@ -1,0 +1,1392 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "DTS Card06 Content Builder simulation presets",
+    "version": "1.0.0-candidate",
+    "description": "Source contract only. Await full owner Check, V8 and HTTP runtime. This stage does not implement Practice PRESET or browser acceptance."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8082/api/v1/content-builder",
+      "description": "Native existing local Content Builder"
+    },
+    {
+      "url": "http://localhost:8888/api/content-builder/v1",
+      "description": "Existing Gateway prefix; new routes require actual runtime verification"
+    }
+  ],
+  "paths": {
+    "/simulation-presets/source": {
+      "get": {
+        "operationId": "presetSource",
+        "summary": "presetSource",
+        "security": [
+          {
+            "IdentityBearer": []
+          }
+        ],
+        "x-permission": "ROLE_ADMIN + simulation-scenarios:read",
+        "responses": {
+          "200": {
+            "description": "Raw DTO/list, Cache-Control:no-store. Private admin/service content; not learner projection.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Source"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/simulation-presets": {
+      "get": {
+        "operationId": "presetVersions",
+        "summary": "presetVersions",
+        "security": [
+          {
+            "IdentityBearer": []
+          }
+        ],
+        "x-permission": "ROLE_ADMIN + simulation-scenarios:read",
+        "responses": {
+          "200": {
+            "description": "Raw DTO/list, Cache-Control:no-store. Private admin/service content; not learner projection.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Version"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/simulation-presets/versions/{id}": {
+      "get": {
+        "operationId": "presetVersion",
+        "summary": "presetVersion",
+        "security": [
+          {
+            "IdentityBearer": []
+          }
+        ],
+        "x-permission": "ROLE_ADMIN + simulation-scenarios:read",
+        "responses": {
+          "200": {
+            "description": "Raw DTO/list, Cache-Control:no-store. Private admin/service content; not learner projection.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Version"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/simulation-presets/imports": {
+      "post": {
+        "operationId": "importPresetSource",
+        "summary": "importPresetSource",
+        "security": [
+          {
+            "IdentityBearer": []
+          }
+        ],
+        "x-permission": "ROLE_ADMIN + simulation-scenarios:create",
+        "responses": {
+          "200": {
+            "description": "Raw DTO/list, Cache-Control:no-store. Private admin/service content; not learner projection.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Version"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/simulation-presets/versions/{id}/publish": {
+      "post": {
+        "operationId": "publishPresetVersion",
+        "summary": "publishPresetVersion",
+        "security": [
+          {
+            "IdentityBearer": []
+          }
+        ],
+        "x-permission": "ROLE_ADMIN + simulation-scenarios:publish",
+        "responses": {
+          "200": {
+            "description": "Raw DTO/list, Cache-Control:no-store. Private admin/service content; not learner projection.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Version"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/simulation-presets/versions/{id}/archive": {
+      "post": {
+        "operationId": "archivePresetVersion",
+        "summary": "archivePresetVersion",
+        "security": [
+          {
+            "IdentityBearer": []
+          }
+        ],
+        "x-permission": "ROLE_ADMIN + simulation-scenarios:publish",
+        "responses": {
+          "200": {
+            "description": "Raw DTO/list, Cache-Control:no-store. Private admin/service content; not learner projection.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Version"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/simulation-presets/current": {
+      "get": {
+        "operationId": "internalCurrentPresets",
+        "summary": "internalCurrentPresets",
+        "security": [
+          {
+            "SimulationSourceToken": []
+          },
+          {
+            "IdentityBearer": []
+          }
+        ],
+        "x-permission": "Existing dedicated source service token OR ROLE_ADMIN + simulation-scenarios:read",
+        "responses": {
+          "200": {
+            "description": "Raw DTO/list, Cache-Control:no-store. Private admin/service content; not learner projection.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Catalog"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/simulation-presets/{id}": {
+      "get": {
+        "operationId": "internalPublishedPreset",
+        "summary": "internalPublishedPreset",
+        "security": [
+          {
+            "SimulationSourceToken": []
+          },
+          {
+            "IdentityBearer": []
+          }
+        ],
+        "x-permission": "Existing dedicated source service token OR ROLE_ADMIN + simulation-scenarios:read",
+        "responses": {
+          "200": {
+            "description": "Raw DTO/list, Cache-Control:no-store. Private admin/service content; not learner projection.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Version"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Status-first error handling. Domain uses Error; shared authentication may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "IdentityBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      },
+      "SimulationSourceToken": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-DTS-Simulation-Source-Token"
+      }
+    },
+    "schemas": {
+      "Asset": {
+        "type": "object",
+        "properties": {
+          "logicalPath": {
+            "type": "string"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "mimeType": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "durationMs": {
+            "type": "integer",
+            "nullable": true
+          },
+          "videoTrackDurationMs": {
+            "type": "integer",
+            "nullable": true
+          },
+          "videoCodec": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "logicalPath",
+          "fileName",
+          "mimeType",
+          "sizeBytes",
+          "sha256",
+          "durationMs",
+          "videoTrackDurationMs",
+          "videoCodec"
+        ],
+        "additionalProperties": false
+      },
+      "Timeline": {
+        "type": "object",
+        "properties": {
+          "t5StartMs": {
+            "type": "integer"
+          },
+          "t4StartMs": {
+            "type": "integer"
+          },
+          "t3StartMs": {
+            "type": "integer"
+          },
+          "t2StartMs": {
+            "type": "integer"
+          },
+          "t1StartMs": {
+            "type": "integer"
+          },
+          "t0EndMs": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "t5StartMs",
+          "t4StartMs",
+          "t3StartMs",
+          "t2StartMs",
+          "t1StartMs",
+          "t0EndMs"
+        ],
+        "additionalProperties": false
+      },
+      "Scenario": {
+        "type": "object",
+        "properties": {
+          "scenarioId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "scenarioNumber": {
+            "type": "integer"
+          },
+          "chapterId": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "durationMs": {
+            "type": "integer"
+          },
+          "videoMediaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "thumbnailMediaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "hazardSign": {
+            "type": "string"
+          },
+          "recognitionTip": {
+            "type": "string"
+          },
+          "scoringTimeline": {
+            "$ref": "#/components/schemas/Timeline"
+          },
+          "video": {
+            "$ref": "#/components/schemas/Asset"
+          },
+          "thumbnail": {
+            "$ref": "#/components/schemas/Asset"
+          }
+        },
+        "required": [
+          "scenarioId",
+          "scenarioNumber",
+          "chapterId",
+          "title",
+          "durationMs",
+          "videoMediaId",
+          "thumbnailMediaId",
+          "hazardSign",
+          "recognitionTip",
+          "scoringTimeline",
+          "video",
+          "thumbnail"
+        ],
+        "additionalProperties": false
+      },
+      "SourceSet": {
+        "type": "object",
+        "properties": {
+          "sourceSetId": {
+            "type": "integer"
+          },
+          "code": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "displayOrder": {
+            "type": "integer"
+          },
+          "scenarioIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "nullable": true
+            }
+          },
+          "scenarioNumbers": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "nullable": true
+            }
+          }
+        },
+        "required": [
+          "sourceSetId",
+          "code",
+          "title",
+          "displayOrder",
+          "scenarioIds",
+          "scenarioNumbers"
+        ],
+        "additionalProperties": false
+      },
+      "Source": {
+        "type": "object",
+        "properties": {
+          "sourceVersion": {
+            "type": "string"
+          },
+          "sourceSha256": {
+            "type": "string"
+          },
+          "totalSets": {
+            "type": "integer"
+          },
+          "scenariosPerSet": {
+            "type": "integer"
+          },
+          "chapterQuota": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "nullable": true
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceSet"
+            },
+            "minItems": 15,
+            "maxItems": 15
+          }
+        },
+        "required": [
+          "sourceVersion",
+          "sourceSha256",
+          "totalSets",
+          "scenariosPerSet",
+          "chapterQuota",
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "PresetSnapshot": {
+        "type": "object",
+        "properties": {
+          "sourceVersion": {
+            "type": "string"
+          },
+          "sourceSha256": {
+            "type": "string"
+          },
+          "sourceSetId": {
+            "type": "integer"
+          },
+          "code": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "displayOrder": {
+            "type": "integer"
+          },
+          "bankVersion": {
+            "type": "string"
+          },
+          "bankManifestSha256": {
+            "type": "string"
+          },
+          "scoringVersion": {
+            "type": "string"
+          },
+          "totalScenarios": {
+            "type": "integer"
+          },
+          "maxTotalScore": {
+            "type": "integer"
+          },
+          "passingScore": {
+            "type": "integer"
+          },
+          "scenarios": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Scenario"
+            },
+            "minItems": 10,
+            "maxItems": 10
+          }
+        },
+        "required": [
+          "sourceVersion",
+          "sourceSha256",
+          "sourceSetId",
+          "code",
+          "title",
+          "displayOrder",
+          "bankVersion",
+          "bankManifestSha256",
+          "scoringVersion",
+          "totalScenarios",
+          "maxTotalScore",
+          "passingScore",
+          "scenarios"
+        ],
+        "additionalProperties": false
+      },
+      "Version": {
+        "type": "object",
+        "properties": {
+          "presetSetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "presetVersionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "snapshot": {
+            "$ref": "#/components/schemas/PresetSnapshot"
+          },
+          "manifestSha256": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "PUBLISHED",
+              "ARCHIVED"
+            ]
+          },
+          "current": {
+            "type": "boolean"
+          },
+          "createdBy": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "publishedBy": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "archivedBy": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "archivedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "presetSetId",
+          "presetVersionId",
+          "snapshot",
+          "manifestSha256",
+          "status",
+          "current",
+          "createdBy",
+          "createdAt",
+          "publishedBy",
+          "publishedAt",
+          "archivedBy",
+          "archivedAt"
+        ],
+        "additionalProperties": false
+      },
+      "Catalog": {
+        "type": "object",
+        "properties": {
+          "bankVersion": {
+            "type": "string"
+          },
+          "bankManifestSha256": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Version"
+            }
+          }
+        },
+        "required": [
+          "bankVersion",
+          "bankManifestSha256",
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "ImportRequest": {
+        "type": "object",
+        "properties": {
+          "bankVersion": {
+            "type": "string"
+          },
+          "sourceSha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        },
+        "required": [
+          "bankVersion",
+          "sourceSha256"
+        ],
+        "additionalProperties": false
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "integer"
+          },
+          "error": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "status",
+          "error",
+          "message"
+        ]
+      }
+    }
+  },
+  "x-backend-card06-runtime-accepted": false
+}
