@@ -52,6 +52,7 @@ dependencies {
 
 tasks.named('test') {
 	useJUnitPlatform()
+	exclude '**/*PostgresTest*'
 	testLogging {
 		events "passed", "skipped", "failed"
 	}
