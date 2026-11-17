@@ -12,8 +12,9 @@ COPY build.gradle settings.gradle ./
 # Download dependencies (Cache this layer)
 RUN chmod +x gradlew && ./gradlew dependencies --no-daemon
 
-# Copy source code and build
+# Copy source code, data and build
 COPY src/ src/
+COPY data/ data/
 RUN ./gradlew bootJar --no-daemon -x test
 
 # ============================

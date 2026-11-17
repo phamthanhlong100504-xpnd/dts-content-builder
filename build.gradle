@@ -64,6 +64,7 @@ tasks.named('bootRun') {
 
 // Portable content only: environment Media IDs are resolved through API after deployment.
 tasks.named('processResources') {
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE
     from('data/simulations/dts-simulation-120-video-v1') {
         include 'simulation-scenarios.json', 'asset-manifest-v2.json', 'simulation-exam-sets.json'
         into 'simulation-source'
