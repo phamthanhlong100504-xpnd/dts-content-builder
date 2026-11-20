@@ -30,7 +30,7 @@ public class AdminContentSummaryController {
         data.put("tips",jdbc.queryForList("SELECT content_version bank_version,status::text status,COUNT(*)::bigint total FROM memory_tips WHERE deleted_at IS NULL GROUP BY content_version,status ORDER BY content_version,status"));
         data.put("simulations",jdbc.queryForList("SELECT bank_version,status,is_current,COUNT(*)::bigint total FROM simulation_banks GROUP BY bank_version,status,is_current ORDER BY bank_version"));
         data.put("simulationScenarios",jdbc.queryForList("SELECT bank_version,COUNT(*)::bigint total FROM simulation_scenarios GROUP BY bank_version ORDER BY bank_version"));
-        data.put("simulationPresets",jdbc.queryForList("SELECT bank_version,status,COUNT(*)::bigint total FROM simulation_preset_versions GROUP BY bank_version,status ORDER BY bank_version,status"));
+        data.put("simulationPresets",jdbc.queryForList("SELECT bank_version,status,COUNT(*)::bigint total FROM simulation_presets GROUP BY bank_version,status ORDER BY bank_version,status"));
         data.put("releases",jdbc.queryForList("SELECT release_type,release_status,COUNT(*)::bigint total FROM admin_content_releases GROUP BY release_type,release_status ORDER BY release_type,release_status"));
         data.put("revisionStates",jdbc.queryForList("SELECT resource_type,status,COUNT(*)::bigint total FROM admin_content_revisions GROUP BY resource_type,status ORDER BY resource_type,status"));
         return ok(data);
@@ -44,29 +44,9 @@ public class AdminContentSummaryController {
         if(resourceType!=null && !resourceType.matches("[A-Za-z0-9_-]{1,64}"))throw new IllegalArgumentException("Invalid resourceType");
         // Homogeneous projection over two existing append-only logs. No audit mutation.
         var rows=jdbc.queryForList("""
-            WITH records AS (
-              SELECT audit_id,actor_id,action,resource_type,resource_id,version_id,
-                   occurred_at,result,reason,request_id correlation_id,'dts-content-builder'::text service
-                FROM admin_revision_audit
-              UNION ALL
-              SELECT a.audit_id,a.actor_id,a.action,r.resource_type,r.resource_id,r.source_version_id,
-                   a.occurred_at,a.outcome result,a.reason_code reason,a.request_id correlation_id,'dts-content-builder'::text service
-                FROM admin_release_audit a JOIN admin_content_releases r ON r.release_id=a.release_id
-              UNION ALL
-              SELECT audit_id,actor_id,action,('simulation-'||lower(draft_type))::text,draft_id::text,NULL::uuid,
-                    occurred_at,'SUCCESS'::text,NULL::text,correlation_id,'dts-content-builder'::text
-                FROM admin_simulation_draft_audit
-              UNION ALL
-              SELECT audit_id,actor_id,action,'theory-bank-draft'::text,draft_id::text,NULL::uuid,
-                    occurred_at,'SUCCESS'::text,reason,NULL::text,'dts-content-builder'::text
-                FROM admin_theory_bank_draft_audit
-              UNION ALL
-              SELECT a.id,a.actor,a.action,d.content_kind::text,a.draft_id::text,NULL::uuid,
-                    a.occurred_at,'SUCCESS'::text,a.message,NULL::text,'dts-content-builder'::text
-                FROM admin_editor_audit a JOIN admin_editor_drafts d ON d.draft_id=a.draft_id
-            ) SELECT audit_id,actor_id,action,resource_type,resource_id,version_id,occurred_at,result,
-                (reason IS NOT NULL) AS "reasonPresent",correlation_id,service
-            FROM records WHERE (?::text IS NULL OR resource_type=?) AND (?::uuid IS NULL OR actor_id=?)
+            SELECT audit_id,actor_id,action,resource_type,resource_id,version_id,occurred_at,result,
+                (reason IS NOT NULL) AS "reasonPresent",correlation_id,'dts-content-builder'::text AS service
+            FROM admin_audit_logs WHERE (?::text IS NULL OR resource_type=?) AND (?::uuid IS NULL OR actor_id=?)
             ORDER BY occurred_at DESC,audit_id DESC LIMIT ? OFFSET ?
             """,resourceType,resourceType,actorId,actorId,size,(long)page*size);
         var out=new LinkedHashMap<String,Object>();out.put("asOf",Instant.now());out.put("sourceService","dts-content-builder");
