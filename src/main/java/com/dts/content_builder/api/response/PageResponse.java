@@ -22,6 +22,10 @@ public class PageResponse<T> {
     private int totalPages;
     private boolean last;
 
+    public List<T> getItems() {
+        return content;
+    }
+
     public static <T> PageResponse<T> of(Page<T> page) {
         return PageResponse.<T>builder()
                 .content(page.getContent())

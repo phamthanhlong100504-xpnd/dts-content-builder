@@ -52,19 +52,23 @@ public class TrafficSignController {
     @GetMapping
     @PreAuthorize("hasAuthority('PERM_traffic-signs:read')")
     public PageResponse<TrafficSignResponse> listPublished(
-            @RequestParam String bankVersion,
+            @RequestParam(required = false, defaultValue = "dts-traffic-signs-v1") String bankVersion,
             @RequestParam(required = false) String category,
+            @RequestParam(required = false) String group,
             @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String q,
             @PageableDefault(
                     size = 24,
                     sort = "sourceId",
                     direction = Sort.Direction.ASC
             ) Pageable pageable
     ) {
+        String resolvedCategory = (category != null && !category.isBlank()) ? category : group;
+        String resolvedKeyword = (keyword != null && !keyword.isBlank()) ? keyword : q;
         return trafficSignService.listPublished(
                 bankVersion,
-                category,
-                keyword,
+                resolvedCategory,
+                resolvedKeyword,
                 pageable
         );
     }

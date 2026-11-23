@@ -52,17 +52,19 @@ public class MemoryTipController {
     @GetMapping
     @PreAuthorize("hasAuthority('PERM_memory-tips:read')")
     public PageResponse<MemoryTipResponse> listPublished(
-            @RequestParam String bankVersion,
+            @RequestParam(required = false, defaultValue = "dts-2026-600-v1") String bankVersion,
             @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String q,
             @PageableDefault(
                     size = 20,
                     sort = "sortOrder",
                     direction = Sort.Direction.ASC
             ) Pageable pageable
     ) {
+        String resolvedKeyword = (keyword != null && !keyword.isBlank()) ? keyword : q;
         return memoryTipService.listPublished(
                 bankVersion,
-                keyword,
+                resolvedKeyword,
                 pageable
         );
     }
