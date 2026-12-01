@@ -7,7 +7,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
-@RestControllerAdvice(assignableTypes={SimulationBankController.class,InternalSimulationBankController.class,SimulationAdminReadController.class,SimulationAdminDraftController.class,SimulationAdminPresetDraftController.class,SimulationAdminPresetReviewController.class,SimulationAdminActivationController.class})
+@RestControllerAdvice(assignableTypes={SimulationBankController.class,InternalSimulationBankController.class,SimulationAdminReadController.class})
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class SimulationBankAdvice {
     public record Failure(int status,String error,String message,String traceId) { }

@@ -81,4 +81,14 @@ class ContentJwtProviderTest {
         JwtProperties props=new JwtProperties();props.setSecret(SECRET);props.setIssuer(" ");
         assertThrows(IllegalArgumentException.class,()->new JwtProvider(props));
     }
+    @Test void refreshTokenCannotBeUsedAsAccessToken() {
+        Map<String,Object> claims = new HashMap<>();
+        claims.put("sub", USER.toString());
+        claims.put("iss", "dts-identity-service");
+        claims.put("exp", Date.from(Instant.now().plusSeconds(300)));
+        claims.put("type", "refresh");
+        claims.put("roles", List.of("ROLE_ADMIN"));
+        claims.put("permissions", List.of("questions:read"));
+        assertThrows(IllegalArgumentException.class, () -> provider().validateAccessToken(signed(claims, SECRET)));
+    }
 }

@@ -25,6 +25,8 @@ jobs:
       # Gradle:
       - uses: gradle/actions/setup-gradle@v4
       - name: Run Tests & Build
+        env:
+          JWT_ACCESS_SECRET: ci-test-placeholder-secret-at-least-32-bytes-long-for-spring-context
         run: |
           export GRADLE_OPTS="-Dorg.gradle.daemon=false -Dorg.gradle.jvmargs=-Xmx512m"
           chmod +x gradlew && ./gradlew clean test bootJar
@@ -54,38 +56,46 @@ jobs:
           docker push $IMAGE:latest
           docker push $IMAGE:${{ github.sha }}
 
-      - name: Deploy VPS
-        uses: appleboy/ssh-action@v1.2.2
+      - name: Copy Compose to VPS
+        uses: appleboy/scp-action@v0.1.7
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           password: ${{ secrets.VPS_PASSWORD }}
+          source: "docker-compose.prod.yml"
+          target: "${{ env.DEPLOY_DIR }}/"
+
+      - name: Deploy VPS
+        uses: appleboy/ssh-action@v1.2.2
+        env:
+          JWT_ACCESS_SECRET: ${{ secrets.JWT_ACCESS_SECRET }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          envs: JWT_ACCESS_SECRET
           script: |
+            set -e
             mkdir -p ${{ env.DEPLOY_DIR }}
             cd ${{ env.DEPLOY_DIR }}
-            cat << 'EOF' > docker-compose.yml
-            services:
-              content-builder:
-                image: ${{ env.IMAGE }}:latest
-                container_name: content-builder
-                restart: unless-stopped
-                ports: ["8082:8082"]
-                mem_limit: 224m
-                environment:
-                  JAVA_TOOL_OPTIONS: "-Xms64m -Xmx128m -XX:+UseSerialGC -XX:MaxMetaspaceSize=128m -Xss512k"
-                  EUREKA_URI: "http://eureka-server:8761/eureka/"
-                logging:
-                  driver: "json-file"
-                  options:
-                    max-size: "20m"
-                    max-file: "3"
-                networks: [dts-network]
-
-            networks:
-              dts-network: { external: true }
-            EOF
+            mv -f docker-compose.prod.yml docker-compose.yml
+            touch .env
+            chmod 600 .env
+            SECRET_TO_SET="$JWT_ACCESS_SECRET"
+            if [ -z "$SECRET_TO_SET" ]; then
+              SECRET_TO_SET=$(docker exec dts-identity-service printenv JWT_ACCESS_SECRET 2>/dev/null || true)
+            fi
+            if [ -z "$SECRET_TO_SET" ] && [ -f /dts/identity-service/.env ]; then
+              SECRET_TO_SET=$(grep "^JWT_ACCESS_SECRET=" /dts/identity-service/.env | head -n 1 | cut -d '=' -f2-)
+            fi
+            if [ -n "$SECRET_TO_SET" ]; then
+              grep -v "^JWT_ACCESS_SECRET=" .env > .env.tmp || true
+              printf 'JWT_ACCESS_SECRET=%s\n' "$SECRET_TO_SET" >> .env.tmp
+              mv .env.tmp .env
+              chmod 600 .env
+            fi
             docker network create dts-network || true
             echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
             docker compose pull
-            docker compose up -d
+            docker compose up -d --force-recreate content-builder
             docker image prune -a -f

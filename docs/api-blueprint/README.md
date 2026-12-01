@@ -90,3 +90,11 @@ Simulation detail/evaluate kiểu cũ yêu cầu ADMIN + `simulation-scenarios:r
 ## Hướng dẫn mô phỏng Card 04
 
 Xem [Hướng dẫn SIM-06](simulation_guide.md): quyền, draft/preview/publish/history, revision conflict, V7 và hợp đồng bàn giao frontend.
+
+---
+
+## Ghi chú dọn dẹp phân hệ Admin (`V20`)
+
+Theo thay đổi mới nhất (`V20__drop_all_admin_governance_tables.sql`), 5 bảng quản trị quy trình (`admin_release_consumers`, `admin_content_releases`, `admin_content_drafts`, `admin_content_revisions`, `admin_audit_logs`) cùng các module `/admin/editor/**`, `/admin/theory-banks*`, `/admin/workflows/**`, `/admin/revisions*`, `/admin/audit-logs*`, `/admin/releases/**` và `/admin/simulations/{bank-drafts,exam-set-drafts}**` đã được gỡ bỏ để giữ lại **13 bảng học liệu cốt lõi**.
+
+* Các API còn hoạt động bình thường: Lý thuyết & Tham chiếu (`learning-programs`, `chapters`, `chapter-blocks`, `questions`, `question-blocks`, `question-options`, `memory-tips`, `traffic-signs`), Mô phỏng (`simulation-banks`, `simulation-presets`, `simulation-guide`, `simulations`, `admin/simulations/{banks,chapters,scenarios,exam-sets}`), Nội bộ (`internal/questions/*`, `internal/simulation-banks/*`, `internal/simulation-presets/*`), và Thống kê/Vận hành (`admin/analytics/content-summary`, `admin/audit-streams`, `admin/integrations/content-sync`, `admin/operations/status`, `admin/media-references/{mediaId}`).

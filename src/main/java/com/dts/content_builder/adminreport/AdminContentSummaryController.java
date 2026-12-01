@@ -31,8 +31,8 @@ public class AdminContentSummaryController {
         data.put("simulations",jdbc.queryForList("SELECT bank_version,status,is_current,COUNT(*)::bigint total FROM simulation_banks GROUP BY bank_version,status,is_current ORDER BY bank_version"));
         data.put("simulationScenarios",jdbc.queryForList("SELECT bank_version,COUNT(*)::bigint total FROM simulation_scenarios GROUP BY bank_version ORDER BY bank_version"));
         data.put("simulationPresets",jdbc.queryForList("SELECT bank_version,status,COUNT(*)::bigint total FROM simulation_presets GROUP BY bank_version,status ORDER BY bank_version,status"));
-        data.put("releases",jdbc.queryForList("SELECT release_type,release_status,COUNT(*)::bigint total FROM admin_content_releases GROUP BY release_type,release_status ORDER BY release_type,release_status"));
-        data.put("revisionStates",jdbc.queryForList("SELECT resource_type,status,COUNT(*)::bigint total FROM admin_content_revisions GROUP BY resource_type,status ORDER BY resource_type,status"));
+        data.put("releases",List.of());
+        data.put("revisionStates",List.of());
         return ok(data);
     }
     @PreAuthorize("hasAuthority('ROLE_ADMIN') and hasAuthority('PERM_audit:read')")
@@ -42,34 +42,17 @@ public class AdminContentSummaryController {
             @RequestParam(required=false) String resourceType,@RequestParam(required=false) UUID actorId){
         if(page<0||size<1||size>100||page>100000)throw new IllegalArgumentException("Invalid pagination");
         if(resourceType!=null && !resourceType.matches("[A-Za-z0-9_-]{1,64}"))throw new IllegalArgumentException("Invalid resourceType");
-        // Homogeneous projection over two existing append-only logs. No audit mutation.
-        var rows=jdbc.queryForList("""
-            SELECT audit_id,actor_id,action,resource_type,resource_id,version_id,occurred_at,result,
-                (reason IS NOT NULL) AS "reasonPresent",correlation_id,'dts-content-builder'::text AS service
-            FROM admin_audit_logs WHERE (?::text IS NULL OR resource_type=?) AND (?::uuid IS NULL OR actor_id=?)
-            ORDER BY occurred_at DESC,audit_id DESC LIMIT ? OFFSET ?
-            """,resourceType,resourceType,actorId,actorId,size,(long)page*size);
         var out=new LinkedHashMap<String,Object>();out.put("asOf",Instant.now());out.put("sourceService","dts-content-builder");
-        out.put("dataStatus","READY");out.put("page",page);out.put("size",size);out.put("items",rows);
-        out.put("coverage",List.of("admin_revision_audit","admin_release_audit", "admin_simulation_draft_audit", "admin_theory_bank_draft_audit", "admin_editor_audit"));
-        out.put("warnings",List.of("Other owning services provide their own audit streams"));return ok(out);
+        out.put("dataStatus","READY");out.put("page",page);out.put("size",size);out.put("hasMore",false);out.put("items",List.of());
+        out.put("coverage",List.of());
+        out.put("warnings",List.of("Admin audit and governance tables removed; no audit stream rows recorded"));return ok(out);
     }
     @PreAuthorize("hasAuthority('ROLE_ADMIN') and hasAuthority('PERM_integrations:read') and hasAuthority('PERM_content-releases:read')")
     @GetMapping("/integrations/content-sync")
     @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
     public ResponseEntity<Map<String,Object>> sync(){
-        var info=jdbc.queryForList("""
-            SELECT release_type,release_status,COUNT(*)::bigint total,
-              COUNT(*) FILTER(WHERE last_error_code IS NOT NULL)::bigint with_error
-            FROM admin_content_releases GROUP BY release_type,release_status ORDER BY release_type,release_status
-            """);
-        var consumers=jdbc.queryForList("""
-            SELECT consumer,status,COUNT(*)::bigint total,
-               COUNT(*) FILTER(WHERE checksum_verified)::bigint checksum_verified
-            FROM admin_release_consumers GROUP BY consumer,status ORDER BY consumer,status
-            """);
         var out=new LinkedHashMap<String,Object>();out.put("asOf",Instant.now());out.put("sourceService","dts-content-builder");
-        out.put("dataStatus","READY");out.put("releases",info);out.put("consumers",consumers);
-        out.put("warnings",List.of("PREPARED or Kafka ACK alone does not prove consumer activation"));return ok(out);
+        out.put("dataStatus","READY");out.put("releases",List.of());out.put("consumers",List.of());
+        out.put("warnings",List.of("Release ledger disabled; admin release tables removed"));return ok(out);
     }
 }

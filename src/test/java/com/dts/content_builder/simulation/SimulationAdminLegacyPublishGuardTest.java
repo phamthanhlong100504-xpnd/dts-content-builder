@@ -25,7 +25,9 @@ class SimulationAdminLegacyPublishGuardTest {
         updated.set(0,new Scenario(before.scenarioId(),before.scenarioNumber(),before.chapterId(),
             before.title()+" (edited)",before.durationMs(),before.videoMediaId(),before.thumbnailMediaId(),
             before.hazardSign(),before.recognitionTip(),before.scoringTimeline(),before.video(),before.thumbnail()));
-        Snapshot changed=SimulationAdminDraftRules.build(new ObjectMapper(),original,original.bankVersion(),original.chapters(),updated);
+        Snapshot changed=new Snapshot(original.bankVersion(),original.contentVersion(),original.assetVersion(),
+            original.scoringVersion(),original.sourceSha256(),original.assetManifestSha256(),
+            "f".repeat(64),original.chapters(),List.copyOf(updated));
         var repo=mock(SimulationBankRepository.class);var media=mock(SimulationMediaClient.class);
         when(repo.find(original.bankVersion())).thenReturn(Optional.of(new Bank(changed,"DRAFT",false,actor,java.time.Instant.now(),null,null)));
         var service=new SimulationBankService(source,repo,media);

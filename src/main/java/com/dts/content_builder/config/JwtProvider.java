@@ -19,6 +19,9 @@ public class JwtProvider {
     private static final Pattern PERMISSION = Pattern.compile("[a-z][a-z0-9_-]*:[a-z][a-z0-9_-]*");
 
     public JwtProvider(JwtProperties properties) {
+        if (properties.getSecret() == null || properties.getSecret().isBlank()) {
+            throw new IllegalArgumentException("JWT secret must be configured");
+        }
         this.accessKey = Keys.hmacShaKeyFor(Decoders.BASE64.decode(properties.getSecret()));
         this.issuer = properties.getIssuer();
         if (issuer == null || issuer.isBlank()) throw new IllegalArgumentException("JWT issuer must be configured");
@@ -28,6 +31,9 @@ public class JwtProvider {
         Claims claims = Jwts.parser().verifyWith(accessKey).requireIssuer(issuer).build()
                 .parseSignedClaims(token).getPayload();
         if (claims.getExpiration() == null) throw new IllegalArgumentException("Access token expiry required");
+        if (claims.get("type") != null && !"access".equals(claims.get("type"))) {
+            throw new IllegalArgumentException("Invalid token type");
+        }
         getUserId(claims);
         getRoles(claims);
         getPermissions(claims);
