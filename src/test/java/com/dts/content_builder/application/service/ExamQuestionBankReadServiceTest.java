@@ -41,8 +41,7 @@ class ExamQuestionBankReadServiceTest {
     @BeforeEach
     void setUp() throws Exception {
         chapters = mock(ChapterRepository.class);
-        service = spy(new ExamQuestionReadService(chapters, mock(LearningProgramRepository.class),
-                mock(ChapterBlockRepository.class), mock(QuestionBlockRepository.class),
+        service = spy(new ExamQuestionReadService(chapters, mock(QuestionBlockRepository.class),
                 mock(QuestionRepository.class), mock(QuestionOptionRepository.class), mapper));
         JsonNode root = fixture("screen12-source-B-real.json",
                 "719454d2e29fd2ee921d33e9619b365056a638def7f50608ec7d624f61f2fdd3");

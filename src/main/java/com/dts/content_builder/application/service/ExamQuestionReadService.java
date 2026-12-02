@@ -4,20 +4,15 @@ import com.dts.content_builder.api.response.InternalQuestionDetailResponse;
 import com.dts.content_builder.api.response.InternalQuestionMetadataResponse;
 import com.dts.content_builder.api.response.InternalQuestionOptionResponse;
 import com.dts.content_builder.api.response.InternalQuestionBankResponse;
-import com.dts.content_builder.application.enums.ChapterBlockStatus;
 import com.dts.content_builder.application.enums.ChapterStatus;
-import com.dts.content_builder.application.enums.LearningProgramStatus;
 import com.dts.content_builder.application.enums.QuestionStatus;
 import com.dts.content_builder.application.enums.QuestionType;
 import com.dts.content_builder.application.exception.BusinessValidationException;
 import com.dts.content_builder.application.exception.ResourceNotFoundException;
-import com.dts.content_builder.domain.entity.ChapterBlockEntity;
 import com.dts.content_builder.domain.entity.QuestionBlockEntity;
 import com.dts.content_builder.domain.entity.QuestionEntity;
 import com.dts.content_builder.domain.entity.QuestionOptionEntity;
-import com.dts.content_builder.domain.repository.ChapterBlockRepository;
 import com.dts.content_builder.domain.repository.ChapterRepository;
-import com.dts.content_builder.domain.repository.LearningProgramRepository;
 import com.dts.content_builder.domain.repository.QuestionBlockRepository;
 import com.dts.content_builder.domain.repository.QuestionOptionRepository;
 import com.dts.content_builder.domain.repository.QuestionRepository;
@@ -61,8 +56,6 @@ public class ExamQuestionReadService {
             "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}");
 
     private final ChapterRepository chapterRepository;
-    private final LearningProgramRepository learningProgramRepository;
-    private final ChapterBlockRepository chapterBlockRepository;
     private final QuestionBlockRepository questionBlockRepository;
     private final QuestionRepository questionRepository;
     private final QuestionOptionRepository questionOptionRepository;
@@ -254,57 +247,15 @@ public class ExamQuestionReadService {
             throw new BusinessValidationException("contentId and contentType are required");
         }
         String type = contentType.trim().toUpperCase(Locale.ROOT);
-        if ("CHAPTER".equals(type)) {
-            var chapter = chapterRepository.findByIdAndDeletedAtIsNull(contentId)
-                    .orElseThrow(() -> new ResourceNotFoundException("Chapter not found: " + contentId));
-            if (chapter.getStatus() != ChapterStatus.PUBLISHED) {
-                throw new BusinessValidationException("Source chapter is not PUBLISHED: " + contentId);
-            }
-            return List.of(contentId);
+        if (!"CHAPTER".equals(type)) {
+            throw new BusinessValidationException("contentType must be CHAPTER");
         }
-        if (!"LEARNING_PROGRAM".equals(type)) {
-            throw new BusinessValidationException("contentType must be CHAPTER or LEARNING_PROGRAM");
+        var chapter = chapterRepository.findByIdAndDeletedAtIsNull(contentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Chapter not found: " + contentId));
+        if (chapter.getStatus() != ChapterStatus.PUBLISHED) {
+            throw new BusinessValidationException("Source chapter is not PUBLISHED: " + contentId);
         }
-        var program = learningProgramRepository.findByIdAndDeletedAtIsNull(contentId)
-                .orElseThrow(() -> new ResourceNotFoundException("Learning program not found: " + contentId));
-        if (program.getStatus() != LearningProgramStatus.PUBLISHED) {
-            throw new BusinessValidationException("Source learning program is not PUBLISHED: " + contentId);
-        }
-        List<ChapterBlockEntity> links = chapterBlockRepository
-                .findByLearningProgramIdAndDeletedAtIsNull(contentId);
-        Map<UUID, ChapterBlockEntity> linksById = links.stream()
-                .collect(Collectors.toMap(ChapterBlockEntity::getId, link -> link));
-        List<UUID> linkedIds = links.stream()
-                .filter(link -> link.getChapterId() != null)
-                .filter(link -> publishedChapterPath(link, linksById))
-                .sorted(Comparator.comparing(ChapterBlockEntity::getSortOrder,
-                                Comparator.nullsLast(Comparator.naturalOrder()))
-                        .thenComparing(ChapterBlockEntity::getId))
-                .map(ChapterBlockEntity::getChapterId).distinct().toList();
-        if (linkedIds.isEmpty()) {
-            return List.of();
-        }
-        Set<UUID> publishedIds = chapterRepository.findAllById(linkedIds).stream()
-                .filter(chapter -> chapter.getDeletedAt() == null)
-                .filter(chapter -> chapter.getStatus() == ChapterStatus.PUBLISHED)
-                .map(chapter -> chapter.getId()).collect(Collectors.toSet());
-        return linkedIds.stream().filter(publishedIds::contains).toList();
-    }
-
-    private boolean publishedChapterPath(
-            ChapterBlockEntity link, Map<UUID, ChapterBlockEntity> links) {
-        Set<UUID> seen = new HashSet<>();
-        ChapterBlockEntity current = link;
-        while (current != null && seen.add(current.getId())) {
-            if (current.getDeletedAt() != null || current.getStatus() != ChapterBlockStatus.PUBLISHED) {
-                return false;
-            }
-            if (current.getParentId() == null) {
-                return true;
-            }
-            current = links.get(current.getParentId());
-        }
-        return false;
+        return List.of(contentId);
     }
 
     private boolean publishedQuestionPath(

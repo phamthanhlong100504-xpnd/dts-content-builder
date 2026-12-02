@@ -68,20 +68,21 @@ jobs:
       - name: Deploy VPS
         uses: appleboy/ssh-action@v1.2.2
         env:
-          JWT_ACCESS_SECRET: ${{ secrets.JWT_ACCESS_SECRET }}
+          CI_JWT_ACCESS_SECRET: ${{ secrets.JWT_ACCESS_SECRET }}
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           password: ${{ secrets.VPS_PASSWORD }}
-          envs: JWT_ACCESS_SECRET
+          envs: CI_JWT_ACCESS_SECRET
           script: |
             set -e
+            unset JWT_ACCESS_SECRET
             mkdir -p ${{ env.DEPLOY_DIR }}
             cd ${{ env.DEPLOY_DIR }}
             mv -f docker-compose.prod.yml docker-compose.yml
             touch .env
             chmod 600 .env
-            SECRET_TO_SET="$JWT_ACCESS_SECRET"
+            SECRET_TO_SET="$CI_JWT_ACCESS_SECRET"
             if [ -z "$SECRET_TO_SET" ]; then
               SECRET_TO_SET=$(docker exec dts-identity-service printenv JWT_ACCESS_SECRET 2>/dev/null || true)
             fi

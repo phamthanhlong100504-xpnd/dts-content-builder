@@ -25,7 +25,7 @@ public class AdminContentSummaryController {
         data.put("warnings",List.of("Question source classification requires a verified bank mapping; counts are not merged"));
         data.put("questions",jdbc.queryForList("SELECT type::text resource_type,status::text status,COUNT(*)::bigint total FROM questions WHERE deleted_at IS NULL GROUP BY type,status ORDER BY type,status"));
         data.put("chapters",jdbc.queryForList("SELECT status::text status,COUNT(*)::bigint total FROM chapters WHERE deleted_at IS NULL GROUP BY status ORDER BY status"));
-        data.put("programs",jdbc.queryForList("SELECT status::text status,COUNT(*)::bigint total FROM learning_programs WHERE deleted_at IS NULL GROUP BY status ORDER BY status"));
+        data.put("programs",List.of());
         data.put("signs",jdbc.queryForList("SELECT content_version bank_version,status::text status,COUNT(*)::bigint total FROM traffic_signs WHERE deleted_at IS NULL GROUP BY content_version,status ORDER BY content_version,status"));
         data.put("tips",jdbc.queryForList("SELECT content_version bank_version,status::text status,COUNT(*)::bigint total FROM memory_tips WHERE deleted_at IS NULL GROUP BY content_version,status ORDER BY content_version,status"));
         data.put("simulations",jdbc.queryForList("SELECT bank_version,status,is_current,COUNT(*)::bigint total FROM simulation_banks GROUP BY bank_version,status,is_current ORDER BY bank_version"));
