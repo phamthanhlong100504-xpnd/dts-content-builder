@@ -52,7 +52,7 @@ public class TrafficSignController {
     @GetMapping
     @PreAuthorize("hasAuthority('PERM_traffic-signs:read')")
     public PageResponse<TrafficSignResponse> listPublished(
-            @RequestParam(required = false, defaultValue = "dts-traffic-signs-v1") String bankVersion,
+            @RequestParam(required = false) String bankVersion,
             @RequestParam(required = false) String category,
             @RequestParam(required = false) String group,
             @RequestParam(required = false) String keyword,

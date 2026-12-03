@@ -6,6 +6,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
@@ -15,6 +16,16 @@ import java.util.UUID;
 public interface MemoryTipRepository
         extends JpaRepository<MemoryTipEntity, UUID>,
                 JpaSpecificationExecutor<MemoryTipEntity> {
+
+    // Lay phien ban meo ghi nho PUBLISHED moi nhat
+    @Query(value = """
+            SELECT content_version
+            FROM memory_tips
+            WHERE status = 'PUBLISHED' AND deleted_at IS NULL
+            ORDER BY published_at DESC NULLS LAST, updated_at DESC, created_at DESC
+            LIMIT 1
+            """, nativeQuery = true)
+    Optional<String> findLatestPublishedBankVersion();
 
     // Lay chi tiet mot meo, bo qua ban ghi da xoa mem
     Optional<MemoryTipEntity> findByIdAndDeletedAtIsNull(

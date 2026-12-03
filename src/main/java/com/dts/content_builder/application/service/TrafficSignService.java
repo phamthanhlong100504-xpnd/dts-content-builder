@@ -149,10 +149,14 @@ public class TrafficSignService {
             String keyword,
             Pageable pageable
     ) {
-        if (bankVersion == null || bankVersion.isBlank()) {
-            throw new BusinessValidationException(
-                    "Bank version is required."
-            );
+        String resolvedBankVersion;
+        if (bankVersion == null || bankVersion.isBlank() || "latest".equalsIgnoreCase(bankVersion.trim())) {
+            resolvedBankVersion = trafficSignRepository.findLatestPublishedBankVersion().orElse(null);
+            if (resolvedBankVersion == null) {
+                return PageResponse.of(Page.empty(pageable));
+            }
+        } else {
+            resolvedBankVersion = bankVersion.trim();
         }
 
         Specification<TrafficSignEntity> specification =
@@ -161,7 +165,7 @@ public class TrafficSignService {
                     var predicate = cb.and(
                             cb.equal(
                                     root.get("bankVersion"),
-                                    bankVersion
+                                    resolvedBankVersion
                             ),
                             cb.equal(
                                     root.get("status"),

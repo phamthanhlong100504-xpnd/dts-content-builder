@@ -146,10 +146,14 @@ public class MemoryTipService {
             String keyword,
             Pageable pageable
     ) {
-        if (bankVersion == null || bankVersion.isBlank()) {
-            throw new BusinessValidationException(
-                    "Bank version is required."
-            );
+        String resolvedBankVersion;
+        if (bankVersion == null || bankVersion.isBlank() || "latest".equalsIgnoreCase(bankVersion.trim())) {
+            resolvedBankVersion = memoryTipRepository.findLatestPublishedBankVersion().orElse(null);
+            if (resolvedBankVersion == null) {
+                return PageResponse.of(Page.empty(pageable));
+            }
+        } else {
+            resolvedBankVersion = bankVersion.trim();
         }
 
         Specification<MemoryTipEntity> specification =
@@ -158,7 +162,7 @@ public class MemoryTipService {
                     var predicate = cb.and(
                             cb.equal(
                                     root.get("bankVersion"),
-                                    bankVersion
+                                    resolvedBankVersion
                             ),
                             cb.equal(
                                     root.get("status"),

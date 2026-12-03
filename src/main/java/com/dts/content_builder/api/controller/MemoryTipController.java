@@ -52,7 +52,7 @@ public class MemoryTipController {
     @GetMapping
     @PreAuthorize("hasAuthority('PERM_memory-tips:read')")
     public PageResponse<MemoryTipResponse> listPublished(
-            @RequestParam(required = false, defaultValue = "dts-2026-600-v1") String bankVersion,
+            @RequestParam(required = false) String bankVersion,
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) String q,
             @PageableDefault(
