@@ -25,11 +25,24 @@ spring:
   main:
     lazy-initialization: true
 
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:103.20.96.85:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      retries: 3
+
   jmx:
     enabled: false
 
 jwt:
   secret: ${JWT_ACCESS_SECRET:}
+
+content-builder:
+  kafka:
+    enabled: ${KAFKA_ENABLED:true}
+    theory-sync-topic: ${CONTENT_BUILDER_THEORY_SYNC_TOPIC:dts.content-builder.theory-sync.v1}
 
 logging:
   pattern:
@@ -47,4 +60,4 @@ eureka:
 practice:
   service-url: ${PRACTICE_SERVICE_URL:http://dts-practice-service:8087}
   sync:
-    enabled: ${PRACTICE_SYNC_ENABLED:true}
+    enabled: ${PRACTICE_SYNC_ENABLED:false}

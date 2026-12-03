@@ -103,6 +103,10 @@ jobs:
             set_env_if_missing "DB_USERNAME" "postgres"
             set_env_if_missing "JWT_ISSUER" "dts-identity-service"
             set_env_if_missing "EUREKA_ENABLED" "false"
+            set_env_if_missing "KAFKA_BOOTSTRAP_SERVERS" "103.20.96.85:9092"
+            set_env_if_missing "KAFKA_ENABLED" "true"
+            set_env_if_missing "CONTENT_BUILDER_THEORY_SYNC_TOPIC" "dts.content-builder.theory-sync.v1"
+            set_env_if_missing "PRACTICE_SYNC_ENABLED" "false"
             set_env_if_missing "SIMULATION_MEDIA_ORIGIN" "http://103.20.96.85:8080"
             set_env_if_missing "SIMULATION_STORAGE_ORIGIN" "http://103.20.96.85:9000"
 

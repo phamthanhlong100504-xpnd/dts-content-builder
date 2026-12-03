@@ -17,6 +17,10 @@ services:
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?JWT_ACCESS_SECRET is required}
       JWT_ISSUER: ${JWT_ISSUER:-dts-identity-service}
       EUREKA_ENABLED: ${EUREKA_ENABLED:-false}
+      KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-103.20.96.85:9092}
+      KAFKA_ENABLED: ${KAFKA_ENABLED:-true}
+      CONTENT_BUILDER_THEORY_SYNC_TOPIC: ${CONTENT_BUILDER_THEORY_SYNC_TOPIC:-dts.content-builder.theory-sync.v1}
+      PRACTICE_SYNC_ENABLED: ${PRACTICE_SYNC_ENABLED:-false}
     logging:
       driver: "json-file"
       options:

@@ -1,13 +1,19 @@
 package com.dts.content_builder.api.controller;
 
 import com.dts.content_builder.api.form.CreateQuestionRequest;
+import com.dts.content_builder.api.form.ReviseQuestionRequest;
+import com.dts.content_builder.api.form.UpdateQuestionRequest;
 import com.dts.content_builder.api.response.PageResponse;
 import com.dts.content_builder.api.response.QuestionResponse;
 import com.dts.content_builder.application.enums.QuestionStatus;
 import com.dts.content_builder.application.enums.QuestionType;
 import com.dts.content_builder.application.service.QuestionService;
+import com.dts.content_builder.application.service.TheoryContentKafkaPublisher;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -21,19 +27,26 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-import com.dts.content_builder.api.form.UpdateQuestionRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
-import org.springframework.data.web.PageableDefault;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/content-builder/questions")
-@RequiredArgsConstructor
 public class QuestionController {
 
     private final QuestionService questionService;
+    private TheoryContentKafkaPublisher theoryContentKafkaPublisher;
+
+    @Autowired
+    public QuestionController(QuestionService questionService) {
+        this.questionService = questionService;
+    }
+
+    @Autowired(required = false)
+    public void setTheoryContentKafkaPublisher(TheoryContentKafkaPublisher theoryContentKafkaPublisher) {
+        this.theoryContentKafkaPublisher = theoryContentKafkaPublisher;
+    }
 
     @PostMapping("/draft")
     @ResponseStatus(HttpStatus.CREATED)
@@ -81,6 +94,46 @@ public class QuestionController {
             @Valid @RequestBody UpdateQuestionRequest request,
             @AuthenticationPrincipal UUID userId) {
         return questionService.updateQuestion(id, request, userId);
+    }
+
+    @PostMapping("/{id}/revise")
+    @PreAuthorize("hasAuthority('PERM_questions:update')")
+    public QuestionResponse reviseQuestion(
+            @PathVariable UUID id,
+            @Valid @RequestBody(required = false) ReviseQuestionRequest request,
+            @AuthenticationPrincipal UUID userId) {
+        return questionService.reviseQuestion(id, request, userId);
+    }
+
+    @PostMapping("/{id}/publish")
+    @PreAuthorize("hasAuthority('PERM_questions:update')")
+    public QuestionResponse publishQuestion(
+            @PathVariable UUID id,
+            @AuthenticationPrincipal UUID userId) {
+        return questionService.publishQuestion(id, userId);
+    }
+
+    @PostMapping("/{id}/archive")
+    @PreAuthorize("hasAuthority('PERM_questions:update')")
+    public QuestionResponse archiveQuestion(
+            @PathVariable UUID id,
+            @AuthenticationPrincipal UUID userId) {
+        return questionService.archiveQuestion(id, userId);
+    }
+
+    @GetMapping("/{id}/versions")
+    @PreAuthorize("hasAuthority('PERM_questions:read')")
+    public List<QuestionResponse> listQuestionVersions(@PathVariable UUID id) {
+        return questionService.listQuestionVersions(id);
+    }
+
+    @PostMapping("/kafka-backfill")
+    @PreAuthorize("hasAuthority('PERM_questions:update')")
+    public TheoryContentKafkaPublisher.BackfillReport triggerKafkaBackfill() {
+        if (theoryContentKafkaPublisher == null) {
+            return new TheoryContentKafkaPublisher.BackfillReport("disabled", 0, 0, 0);
+        }
+        return theoryContentKafkaPublisher.backfillAllPublished();
     }
 
     @DeleteMapping("/{id}")

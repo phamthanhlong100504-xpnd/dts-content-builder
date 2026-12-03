@@ -59,8 +59,9 @@ public class ChapterController {
             @RequestParam(required = false) String status,
             @RequestParam(required = false) UUID createdBy,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
-        return chapterService.listChapters(keyword, status, createdBy, page, size);
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(defaultValue = "false") boolean excludeSimulation) {
+        return chapterService.listChapters(keyword, status, createdBy, page, size, excludeSimulation);
     }
 
     @GetMapping("/{id}")
@@ -76,6 +77,22 @@ public class ChapterController {
             @Valid @RequestBody UpdateChapterRequest request,
             @AuthenticationPrincipal UUID userId) {
         return chapterService.updateChapter(id, request, userId);
+    }
+
+    @PostMapping("/{id}/publish")
+    @PreAuthorize("hasAuthority('PERM_chapters:update')")
+    public ChapterResponse publishChapter(
+            @PathVariable UUID id,
+            @AuthenticationPrincipal UUID userId) {
+        return chapterService.publishChapter(id, userId);
+    }
+
+    @PostMapping("/{id}/archive")
+    @PreAuthorize("hasAuthority('PERM_chapters:update')")
+    public ChapterResponse archiveChapter(
+            @PathVariable UUID id,
+            @AuthenticationPrincipal UUID userId) {
+        return chapterService.archiveChapter(id, userId);
     }
 
     @DeleteMapping("/{id}")

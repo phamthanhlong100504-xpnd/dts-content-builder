@@ -1,5 +1,6 @@
 package com.dts.content_builder.domain.repository;
 
+import com.dts.content_builder.application.enums.ChapterStatus;
 import com.dts.content_builder.domain.entity.ChapterEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
@@ -19,6 +20,8 @@ public interface ChapterRepository extends JpaRepository<ChapterEntity, UUID>, J
     java.util.List<ChapterEntity> findPublishedByBankVersion(@Param("bankVersion") String bankVersion);
 
     Optional<ChapterEntity> findByIdAndDeletedAtIsNull(UUID id);
+
+    java.util.List<ChapterEntity> findByStatusAndDeletedAtIsNullOrderByCreatedAtAsc(ChapterStatus status);
 
     @Modifying
     @Query("UPDATE ChapterEntity c SET c.deletedAt = CURRENT_TIMESTAMP, c.updatedBy = :userId WHERE c.id = :id AND c.deletedAt IS NULL")

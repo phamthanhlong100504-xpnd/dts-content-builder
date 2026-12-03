@@ -5,6 +5,7 @@ import com.dts.content_builder.api.response.InternalQuestionDetailResponse;
 import com.dts.content_builder.api.response.InternalQuestionMetadataResponse;
 import com.dts.content_builder.api.response.InternalQuestionBankResponse;
 import com.dts.content_builder.application.service.ExamQuestionReadService;
+import com.dts.content_builder.application.service.TheoryContentKafkaPublisher;
 import com.dts.content_builder.config.ExamSourceAccess;
 import com.dts.content_builder.config.PracticeSourceAccess;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,6 +29,12 @@ public class InternalQuestionController {
     private final ExamQuestionReadService examQuestionReadService;
     private final ExamSourceAccess examSourceAccess;
     private final PracticeSourceAccess practiceSourceAccess;
+    private TheoryContentKafkaPublisher theoryContentKafkaPublisher;
+
+    @Autowired(required = false)
+    public void setTheoryContentKafkaPublisher(TheoryContentKafkaPublisher theoryContentKafkaPublisher) {
+        this.theoryContentKafkaPublisher = theoryContentKafkaPublisher;
+    }
 
     public InternalQuestionController(
             ExamQuestionReadService examQuestionReadService,
@@ -90,5 +97,19 @@ public class InternalQuestionController {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
                 .body(examQuestionReadService.getBatch(questionIds, licenseClass));
+    }
+
+    @PostMapping("/kafka-backfill")
+    public ResponseEntity<TheoryContentKafkaPublisher.BackfillReport> backfillKafka(
+            @RequestHeader(value = PracticeSourceAccess.HEADER_NAME, required = false) String serviceToken) {
+        if (practiceSourceAccess != null) {
+            practiceSourceAccess.requireAccess(serviceToken);
+        } else {
+            examSourceAccess.requireAccess(serviceToken);
+        }
+        TheoryContentKafkaPublisher.BackfillReport report = theoryContentKafkaPublisher == null
+                ? new TheoryContentKafkaPublisher.BackfillReport("disabled", 0, 0, 0)
+                : theoryContentKafkaPublisher.backfillAllPublished();
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(report);
     }
 }

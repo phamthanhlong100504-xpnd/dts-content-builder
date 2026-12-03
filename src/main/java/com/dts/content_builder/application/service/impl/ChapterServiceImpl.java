@@ -12,14 +12,19 @@ import com.dts.content_builder.application.enums.ChapterStatus;
 import com.dts.content_builder.application.exception.BusinessValidationException;
 import com.dts.content_builder.application.exception.ResourceNotFoundException;
 import com.dts.content_builder.application.mapper.ChapterMapper;
+import com.dts.content_builder.application.enums.QuestionStatus;
+import com.dts.content_builder.application.enums.QuestionType;
 import com.dts.content_builder.application.service.ChapterService;
+import com.dts.content_builder.application.service.EditorialPublishGuard;
+import com.dts.content_builder.application.service.TheoryContentKafkaPublisher;
 import com.dts.content_builder.domain.entity.ChapterEntity;
 import com.dts.content_builder.domain.entity.QuestionBlockEntity;
+import com.dts.content_builder.domain.entity.QuestionEntity;
 import com.dts.content_builder.domain.repository.ChapterRepository;
 import com.dts.content_builder.domain.repository.QuestionBlockRepository;
 import com.dts.content_builder.domain.repository.QuestionRepository;
 import com.dts.content_builder.domain.specification.ChapterSpecification;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -30,10 +35,10 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 @Service
-@RequiredArgsConstructor
 @Transactional
 public class ChapterServiceImpl implements ChapterService {
 
@@ -41,6 +46,30 @@ public class ChapterServiceImpl implements ChapterService {
     private final QuestionBlockRepository questionBlockRepository;
     private final QuestionRepository questionRepository;
     private final ChapterMapper chapterMapper;
+    private EditorialPublishGuard editorialPublishGuard;
+    private TheoryContentKafkaPublisher theoryContentKafkaPublisher;
+
+    @Autowired
+    public ChapterServiceImpl(
+            ChapterRepository chapterRepository,
+            QuestionBlockRepository questionBlockRepository,
+            QuestionRepository questionRepository,
+            ChapterMapper chapterMapper) {
+        this.chapterRepository = chapterRepository;
+        this.questionBlockRepository = questionBlockRepository;
+        this.questionRepository = questionRepository;
+        this.chapterMapper = chapterMapper;
+    }
+
+    @Autowired(required = false)
+    public void setEditorialPublishGuard(EditorialPublishGuard editorialPublishGuard) {
+        this.editorialPublishGuard = editorialPublishGuard;
+    }
+
+    @Autowired(required = false)
+    public void setTheoryContentKafkaPublisher(TheoryContentKafkaPublisher theoryContentKafkaPublisher) {
+        this.theoryContentKafkaPublisher = theoryContentKafkaPublisher;
+    }
 
     @Override
     public ChapterResponse createDraftChapter(CreateDraftChapterRequest request, UUID userId) {
@@ -103,13 +132,17 @@ public class ChapterServiceImpl implements ChapterService {
     public ChapterResponse updateChapter(UUID id, UpdateChapterRequest request, UUID userId) {
         ChapterEntity chapter = chapterRepository.findByIdAndDeletedAtIsNull(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Chapter not found with ID: " + id));
+        ChapterStatus previousStatus = chapter.getStatus();
 
         // Check if changing to PUBLISHED
-        if (request.getStatus() == ChapterStatus.PUBLISHED && chapter.getStatus() == ChapterStatus.DRAFT) {
+        if (request.getStatus() == ChapterStatus.PUBLISHED && previousStatus != ChapterStatus.PUBLISHED) {
             long blockCount = questionBlockRepository.countByChapterIdAndDeletedAtIsNull(id);
             if (blockCount == 0) {
                 throw new BusinessValidationException("Cannot publish chapter without at least 1 question block.");
             }
+            allowPublish();
+        } else if (previousStatus == ChapterStatus.PUBLISHED && request.getStatus() == ChapterStatus.PUBLISHED) {
+            allowPublish();
         }
 
         chapterMapper.updateEntity(chapter, request);
@@ -117,7 +150,70 @@ public class ChapterServiceImpl implements ChapterService {
         chapter.setUpdatedAt(LocalDateTime.now());
 
         chapter = chapterRepository.save(chapter);
+        if (theoryContentKafkaPublisher != null && (chapter.getStatus() == ChapterStatus.PUBLISHED || previousStatus == ChapterStatus.PUBLISHED)) {
+            theoryContentKafkaPublisher.publishChapterEventAfterCommit(
+                    chapter,
+                    chapter.getStatus() == ChapterStatus.PUBLISHED ? "CHAPTER_PUBLISHED" : "CHAPTER_ARCHIVED"
+            );
+        }
 
+        return chapterMapper.toResponse(chapter);
+    }
+
+    @Override
+    public ChapterResponse publishChapter(UUID id, UUID userId) {
+        ChapterEntity chapter = chapterRepository.findByIdAndDeletedAtIsNull(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Chapter not found with ID: " + id));
+        allowPublish();
+
+        chapter.setStatus(ChapterStatus.PUBLISHED);
+        chapter.setUpdatedBy(userId);
+        chapter.setUpdatedAt(LocalDateTime.now());
+        chapter = chapterRepository.save(chapter);
+
+        List<QuestionBlockEntity> blocks = questionBlockRepository.findByChapterIdAndDeletedAtIsNullOrderBySortOrderAscCreatedAtAsc(id);
+        for (QuestionBlockEntity block : blocks) {
+            if (block.getStatus() != ChapterStatus.PUBLISHED) {
+                block.setStatus(ChapterStatus.PUBLISHED);
+                block.setUpdatedBy(userId);
+                block.setUpdatedAt(LocalDateTime.now());
+            }
+        }
+        if (!blocks.isEmpty()) {
+            questionBlockRepository.saveAll(blocks);
+        }
+
+        if (theoryContentKafkaPublisher != null) {
+            theoryContentKafkaPublisher.publishChapterEventAfterCommit(chapter, "CHAPTER_PUBLISHED");
+            List<UUID> qIds = blocks.stream().map(QuestionBlockEntity::getQuestionId).filter(Objects::nonNull).distinct().toList();
+            if (!qIds.isEmpty()) {
+                for (QuestionEntity q : questionRepository.findByIdInAndDeletedAtIsNull(qIds)) {
+                    if (q.getStatus() == QuestionStatus.PUBLISHED && q.getType() != QuestionType.SIMULATION) {
+                        theoryContentKafkaPublisher.publishQuestionPublishedAfterCommit(q, null);
+                    }
+                }
+            }
+        }
+
+        return chapterMapper.toResponse(chapter);
+    }
+
+    @Override
+    public ChapterResponse archiveChapter(UUID id, UUID userId) {
+        ChapterEntity chapter = chapterRepository.findByIdAndDeletedAtIsNull(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Chapter not found with ID: " + id));
+        ChapterStatus previousStatus = chapter.getStatus();
+        if (previousStatus == ChapterStatus.ARCHIVED) {
+            return chapterMapper.toResponse(chapter);
+        }
+        chapter.setStatus(ChapterStatus.ARCHIVED);
+        chapter.setUpdatedBy(userId);
+        chapter.setUpdatedAt(LocalDateTime.now());
+        chapter = chapterRepository.save(chapter);
+
+        if (theoryContentKafkaPublisher != null && previousStatus == ChapterStatus.PUBLISHED) {
+            theoryContentKafkaPublisher.publishChapterEventAfterCommit(chapter, "CHAPTER_ARCHIVED");
+        }
         return chapterMapper.toResponse(chapter);
     }
 
@@ -138,10 +234,16 @@ public class ChapterServiceImpl implements ChapterService {
     @Override
     @Transactional(readOnly = true)
     public PageResponse<ChapterResponse> listChapters(String keyword, String status, UUID createdBy, int page, int size) {
+        return listChapters(keyword, status, createdBy, page, size, false);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<ChapterResponse> listChapters(String keyword, String status, UUID createdBy, int page, int size, boolean excludeSimulation) {
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
         
         Page<ChapterEntity> chapterPage = chapterRepository.findAll(
-                ChapterSpecification.filter(keyword, status, createdBy),
+                ChapterSpecification.filter(keyword, status, createdBy, excludeSimulation),
                 pageable
         );
 
@@ -169,9 +271,13 @@ public class ChapterServiceImpl implements ChapterService {
     public com.dts.content_builder.api.response.QuestionBlockResponse addQuestionBlock(UUID chapterId, com.dts.content_builder.api.form.CreateQuestionBlockRequest request, UUID userId) {
         ChapterEntity chapter = chapterRepository.findByIdAndDeletedAtIsNull(chapterId)
                 .orElseThrow(() -> new ResourceNotFoundException("Chapter not found with ID: " + chapterId));
+        if (chapter.getStatus() == ChapterStatus.PUBLISHED) {
+            allowPublish();
+        }
 
+        QuestionEntity attachedQuestion = null;
         if (request.getQuestionId() != null) {
-            questionRepository.findByIdAndDeletedAtIsNull(request.getQuestionId())
+            attachedQuestion = questionRepository.findByIdAndDeletedAtIsNull(request.getQuestionId())
                     .orElseThrow(() -> new BusinessValidationException("Question not found with ID: " + request.getQuestionId()));
         }
 
@@ -185,7 +291,7 @@ public class ChapterServiceImpl implements ChapterService {
                 .questionId(request.getQuestionId())
                 .title(request.getTitle())
                 .sortOrder(sortOrder)
-                .status(request.getStatus() != null ? request.getStatus() : ChapterStatus.DRAFT)
+                .status(request.getStatus() != null ? request.getStatus() : (chapter.getStatus() == ChapterStatus.PUBLISHED ? ChapterStatus.PUBLISHED : ChapterStatus.DRAFT))
                 .metadata(request.getMetadata())
                 .build();
         
@@ -193,6 +299,13 @@ public class ChapterServiceImpl implements ChapterService {
         blockEntity.setCreatedAt(java.time.LocalDateTime.now());
 
         blockEntity = questionBlockRepository.save(blockEntity);
+        if (theoryContentKafkaPublisher != null
+                && chapter.getStatus() == ChapterStatus.PUBLISHED
+                && attachedQuestion != null
+                && attachedQuestion.getStatus() == QuestionStatus.PUBLISHED
+                && attachedQuestion.getType() != QuestionType.SIMULATION) {
+            theoryContentKafkaPublisher.publishQuestionPublishedAfterCommit(attachedQuestion, null);
+        }
         return chapterMapper.toResponse(blockEntity);
     }
 
@@ -253,5 +366,11 @@ public class ChapterServiceImpl implements ChapterService {
         
         blocks = questionBlockRepository.findByChapterIdAndDeletedAtIsNullOrderBySortOrderAscCreatedAtAsc(chapterId);
         return chapterMapper.toResponseList(blocks);
+    }
+
+    private void allowPublish() {
+        if (editorialPublishGuard != null) {
+            editorialPublishGuard.allowPublishInTransaction();
+        }
     }
 }

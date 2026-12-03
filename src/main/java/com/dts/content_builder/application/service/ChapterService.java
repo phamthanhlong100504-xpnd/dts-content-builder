@@ -21,6 +21,14 @@ public interface ChapterService {
 
     PageResponse<ChapterResponse> listChapters(String keyword, String status, UUID createdBy, int page, int size);
 
+    default PageResponse<ChapterResponse> listChapters(String keyword, String status, UUID createdBy, int page, int size, boolean excludeSimulation) {
+        return listChapters(keyword, status, createdBy, page, size);
+    }
+
+    ChapterResponse publishChapter(UUID id, UUID userId);
+
+    ChapterResponse archiveChapter(UUID id, UUID userId);
+
     void deleteChapter(UUID id, UUID userId);
 
     // Question Block Management

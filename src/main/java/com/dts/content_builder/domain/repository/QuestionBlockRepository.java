@@ -14,8 +14,12 @@ import java.util.UUID;
 @Repository
 public interface QuestionBlockRepository extends JpaRepository<QuestionBlockEntity, UUID> {
     List<QuestionBlockEntity> findByChapterIdAndDeletedAtIsNullOrderBySortOrderAscCreatedAtAsc(UUID chapterId);
-    
+
     List<QuestionBlockEntity> findByChapterIdInAndDeletedAtIsNull(List<UUID> chapterIds);
+
+    List<QuestionBlockEntity> findByQuestionIdAndDeletedAtIsNull(UUID questionId);
+
+    List<QuestionBlockEntity> findByQuestionIdInAndDeletedAtIsNull(List<UUID> questionIds);
 
     Optional<QuestionBlockEntity> findByIdAndChapterIdAndDeletedAtIsNull(UUID id, UUID chapterId);
 
