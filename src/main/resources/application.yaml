@@ -43,3 +43,8 @@ eureka:
     enabled: ${EUREKA_ENABLED:false}
   instance:
     prefer-ip-address: true
+
+practice:
+  service-url: ${PRACTICE_SERVICE_URL:http://dts-practice-service:8087}
+  sync:
+    enabled: ${PRACTICE_SYNC_ENABLED:true}

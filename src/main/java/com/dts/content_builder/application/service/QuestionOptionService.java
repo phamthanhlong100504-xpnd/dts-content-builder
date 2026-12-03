@@ -15,6 +15,7 @@ import com.dts.content_builder.domain.repository.QuestionOptionRepository;
 import com.dts.content_builder.domain.repository.QuestionRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,8 +39,12 @@ public class QuestionOptionService {
         QuestionEntity question = questionRepository.findByIdAndDeletedAtIsNull(questionId)
                 .orElseThrow(() -> new ResourceNotFoundException("Question not found"));
 
-        if (!question.getCreatedBy().equals(userId)) {
+        if (!isAdmin() && !question.getCreatedBy().equals(userId)) {
             throw new AccessDeniedException("You do not have permission to modify this question.");
+        }
+
+        if (question.getStatus() == QuestionStatus.PUBLISHED) {
+            throw new BusinessValidationException("Cannot add an option to a PUBLISHED question. Transition the question to ARCHIVED/HIDDEN first.");
         }
 
         if (Boolean.TRUE.equals(request.getIsCorrect()) && question.getType() == QuestionType.SINGLE_CHOICE) {
@@ -72,7 +77,7 @@ public class QuestionOptionService {
         QuestionEntity question = questionRepository.findByIdAndDeletedAtIsNull(questionId)
                 .orElseThrow(() -> new ResourceNotFoundException("Question not found"));
 
-        if (!question.getCreatedBy().equals(userId)) {
+        if (!isAdmin() && !question.getCreatedBy().equals(userId)) {
             throw new AccessDeniedException("You do not have permission to modify this question.");
         }
 
@@ -107,7 +112,7 @@ public class QuestionOptionService {
         QuestionEntity question = questionRepository.findByIdAndDeletedAtIsNull(questionId)
                 .orElseThrow(() -> new ResourceNotFoundException("Question not found"));
 
-        if (!question.getCreatedBy().equals(userId)) {
+        if (!isAdmin() && !question.getCreatedBy().equals(userId)) {
             throw new AccessDeniedException("You do not have permission to delete this option.");
         }
 
@@ -131,8 +136,12 @@ public class QuestionOptionService {
         QuestionEntity question = questionRepository.findByIdAndDeletedAtIsNull(questionId)
                 .orElseThrow(() -> new ResourceNotFoundException("Question not found"));
 
-        if (!question.getCreatedBy().equals(userId)) {
+        if (!isAdmin() && !question.getCreatedBy().equals(userId)) {
             throw new AccessDeniedException("You do not have permission to modify this question.");
+        }
+
+        if (question.getStatus() == QuestionStatus.PUBLISHED) {
+            throw new BusinessValidationException("Cannot reorder options of a PUBLISHED question. Transition the question to ARCHIVED/HIDDEN first.");
         }
 
         Set<UUID> uniqueIds = new HashSet<>();
@@ -165,5 +174,11 @@ public class QuestionOptionService {
 
         List<QuestionOptionEntity> allOptions = optionRepository.findByQuestionIdAndDeletedAtIsNullOrderBySortOrderAscCreatedAtAsc(questionId);
         return allOptions.stream().map(questionMapper::toOptionResponse).collect(Collectors.toList());
+    }
+
+    private boolean isAdmin() {
+        var auth = SecurityContextHolder.getContext().getAuthentication();
+        return auth != null && auth.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
     }
 }

@@ -1,5 +1,6 @@
 package com.dts.content_builder.application.service;
 
+import com.dts.content_builder.api.response.InternalPracticeQuestionSyncResponse;
 import com.dts.content_builder.api.response.InternalQuestionDetailResponse;
 import com.dts.content_builder.api.response.InternalQuestionMetadataResponse;
 import com.dts.content_builder.api.response.InternalQuestionOptionResponse;
@@ -127,6 +128,167 @@ public class ExamQuestionReadService {
         }
         return new InternalQuestionBankResponse(bankVersion, license, List.copyOf(references),
                 List.copyOf(questions.values()));
+    }
+
+    public InternalPracticeQuestionSyncResponse getSyncCatalog(String bankVersion) {
+        if (bankVersion == null || !bankVersion.matches("[A-Za-z0-9._:-]{1,128}")) {
+            throw new BusinessValidationException("A valid bankVersion is required");
+        }
+        var chapters = chapterRepository.findPublishedByBankVersion(bankVersion);
+        if (chapters.isEmpty()) {
+            throw new ResourceNotFoundException("Published source bank not found");
+        }
+        Map<UUID, Integer> chapterNumberById = new LinkedHashMap<>();
+        for (var chapter : chapters) {
+            Map<String, Object> metadata = chapter.getMetadata();
+            Object value = metadata == null ? null : metadata.get("sourceChapterId");
+            if (chapter.getId() == null || chapter.getDeletedAt() != null
+                    || chapter.getStatus() != ChapterStatus.PUBLISHED
+                    || !bankVersion.equals(metadata != null ? metadata.get("bankVersion") : null)
+                    || (!(value instanceof Number) && !(value instanceof String text && text.matches("[1-6]")))) {
+                continue;
+            }
+            int sourceChapterId = new BigDecimal(value.toString()).intValueExact();
+            if (sourceChapterId >= 1 && sourceChapterId <= 6) {
+                chapterNumberById.put(chapter.getId(), sourceChapterId);
+            }
+        }
+        if (chapterNumberById.isEmpty()) {
+            throw new BusinessValidationException("No valid published chapters found for bankVersion " + bankVersion);
+        }
+
+        List<UUID> chapterIds = new ArrayList<>(chapterNumberById.keySet());
+        List<QuestionBlockEntity> links = questionBlockRepository.findByChapterIdInAndDeletedAtIsNull(chapterIds);
+        Map<UUID, QuestionBlockEntity> linksById = links.stream()
+                .collect(Collectors.toMap(QuestionBlockEntity::getId, link -> link));
+
+        Map<UUID, Integer> questionChapter = new LinkedHashMap<>();
+        links.stream()
+                .filter(link -> link.getQuestionId() != null)
+                .filter(link -> chapterNumberById.containsKey(link.getChapterId()))
+                .filter(link -> publishedQuestionPath(link, linksById))
+                .sorted(Comparator
+                        .comparingInt((QuestionBlockEntity link) -> chapterNumberById.get(link.getChapterId()))
+                        .thenComparing(QuestionBlockEntity::getSortOrder, Comparator.nullsLast(Comparator.naturalOrder()))
+                        .thenComparing(QuestionBlockEntity::getId))
+                .forEach(link -> questionChapter.putIfAbsent(link.getQuestionId(), chapterNumberById.get(link.getChapterId())));
+
+        if (questionChapter.isEmpty()) {
+            return new InternalPracticeQuestionSyncResponse(bankVersion, List.of());
+        }
+
+        Map<UUID, QuestionEntity> questions = questionRepository
+                .findByIdInAndDeletedAtIsNull(new ArrayList<>(questionChapter.keySet()))
+                .stream()
+                .collect(Collectors.toMap(QuestionEntity::getId, q -> q));
+        List<UUID> publishedIds = questionChapter.keySet().stream()
+                .filter(questions::containsKey)
+                .filter(id -> questions.get(id).getDeletedAt() == null
+                        && questions.get(id).getStatus() == QuestionStatus.PUBLISHED
+                        && questions.get(id).getType() != QuestionType.SIMULATION)
+                .toList();
+
+        if (publishedIds.isEmpty()) {
+            return new InternalPracticeQuestionSyncResponse(bankVersion, List.of());
+        }
+
+        Map<UUID, List<QuestionOptionEntity>> optionsMap = optionsByQuestion(publishedIds);
+        List<InternalPracticeQuestionSyncResponse.SyncedQuestion> synced = new ArrayList<>();
+        for (UUID id : publishedIds) {
+            QuestionEntity q = questions.get(id);
+            List<QuestionOptionEntity> rawOptions = optionsMap.getOrDefault(id, List.of());
+            QuestionData data = prepare(q, rawOptions, null);
+            List<InternalPracticeQuestionSyncResponse.SyncedOption> optionItems = new ArrayList<>();
+            String correctLabel = null;
+            for (int i = 0; i < data.options().size() && i < 4; i++) {
+                String label = String.valueOf((char) ('A' + i));
+                InternalQuestionOptionResponse opt = data.options().get(i);
+                optionItems.add(new InternalPracticeQuestionSyncResponse.SyncedOption(label, opt.getContent()));
+                if (Boolean.TRUE.equals(opt.getIsCorrect())) {
+                    correctLabel = label;
+                }
+            }
+            if (correctLabel == null || optionItems.size() < 2) {
+                continue;
+            }
+            Map<String, Object> metadata = q.getMetadata() == null ? Map.of() : q.getMetadata();
+            Integer sourceQuestionId = parseSourceQuestionId(metadata.get("sourceQuestionId"));
+            List<String> applicable = extractLicenseList(metadata.get("applicableLicenses"));
+            if (applicable.isEmpty()) {
+                applicable = LICENSE_CLASSES.stream().sorted().toList();
+            }
+            List<String> critical = extractLicenseList(metadata.get("criticalLicenses"));
+            boolean isCritical = Boolean.TRUE.equals(metadata.get("isCritical")) || !critical.isEmpty();
+            UUID mediaFileId = data.mediaFileIds().isEmpty() ? null : UUID.fromString(data.mediaFileIds().get(0));
+            String explanation = extractExplanation(q.getExplanations());
+
+            synced.add(new InternalPracticeQuestionSyncResponse.SyncedQuestion(
+                    id,
+                    sourceQuestionId,
+                    questionChapter.get(id),
+                    q.getContent(),
+                    List.copyOf(optionItems),
+                    correctLabel,
+                    isCritical,
+                    applicable,
+                    critical,
+                    explanation,
+                    mediaFileId
+            ));
+        }
+
+        synced.sort(Comparator
+                .comparingInt(InternalPracticeQuestionSyncResponse.SyncedQuestion::chapter)
+                .thenComparing(InternalPracticeQuestionSyncResponse.SyncedQuestion::sourceQuestionId,
+                        Comparator.nullsLast(Comparator.naturalOrder()))
+                .thenComparing(InternalPracticeQuestionSyncResponse.SyncedQuestion::contentBuilderQuestionId));
+
+        return new InternalPracticeQuestionSyncResponse(bankVersion, List.copyOf(synced));
+    }
+
+    private Integer parseSourceQuestionId(Object value) {
+        if (value instanceof Number num) {
+            int parsed = num.intValue();
+            return parsed > 0 ? parsed : null;
+        }
+        if (value instanceof String text && text.matches("\\d+")) {
+            int parsed = Integer.parseInt(text);
+            return parsed > 0 ? parsed : null;
+        }
+        return null;
+    }
+
+    private List<String> extractLicenseList(Object value) {
+        if (!(value instanceof List<?> values)) {
+            return List.of();
+        }
+        return values.stream()
+                .filter(String.class::isInstance)
+                .map(String.class::cast)
+                .map(s -> s.trim().toUpperCase(Locale.ROOT))
+                .filter(LICENSE_CLASSES::contains)
+                .distinct()
+                .sorted()
+                .toList();
+    }
+
+    private String extractExplanation(Map<String, Object> explanations) {
+        if (explanations == null || explanations.isEmpty()) {
+            return null;
+        }
+        Object text = explanations.get("text");
+        if (text instanceof String str && !str.isBlank()) {
+            return str;
+        }
+        Object explanation = explanations.get("explanation");
+        if (explanation instanceof String str && !str.isBlank()) {
+            return str;
+        }
+        try {
+            return objectMapper.writeValueAsString(explanations);
+        } catch (JsonProcessingException ignored) {
+            return null;
+        }
     }
 
     public List<InternalQuestionMetadataResponse> getMetadata(

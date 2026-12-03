@@ -1,11 +1,13 @@
 package com.dts.content_builder.api.controller;
 
+import com.dts.content_builder.api.response.InternalPracticeQuestionSyncResponse;
 import com.dts.content_builder.api.response.InternalQuestionDetailResponse;
 import com.dts.content_builder.api.response.InternalQuestionMetadataResponse;
 import com.dts.content_builder.api.response.InternalQuestionBankResponse;
 import com.dts.content_builder.application.service.ExamQuestionReadService;
 import com.dts.content_builder.config.ExamSourceAccess;
-import lombok.RequiredArgsConstructor;
+import com.dts.content_builder.config.PracticeSourceAccess;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,11 +23,41 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/content-builder/internal/questions")
-@RequiredArgsConstructor
 public class InternalQuestionController {
 
     private final ExamQuestionReadService examQuestionReadService;
     private final ExamSourceAccess examSourceAccess;
+    private final PracticeSourceAccess practiceSourceAccess;
+
+    public InternalQuestionController(
+            ExamQuestionReadService examQuestionReadService,
+            ExamSourceAccess examSourceAccess) {
+        this(examQuestionReadService, examSourceAccess, null);
+    }
+
+    @Autowired
+    public InternalQuestionController(
+            ExamQuestionReadService examQuestionReadService,
+            ExamSourceAccess examSourceAccess,
+            PracticeSourceAccess practiceSourceAccess) {
+        this.examQuestionReadService = examQuestionReadService;
+        this.examSourceAccess = examSourceAccess;
+        this.practiceSourceAccess = practiceSourceAccess;
+    }
+
+    @GetMapping("/sync-catalog")
+    public ResponseEntity<InternalPracticeQuestionSyncResponse> getPracticeSyncCatalog(
+            @RequestParam(value = "bankVersion", required = false, defaultValue = "dts-2026-600-v1") String bankVersion,
+            @RequestHeader(value = PracticeSourceAccess.HEADER_NAME, required = false) String serviceToken) {
+        if (practiceSourceAccess != null) {
+            practiceSourceAccess.requireAccess(serviceToken);
+        } else {
+            examSourceAccess.requireAccess(serviceToken);
+        }
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(examQuestionReadService.getSyncCatalog(bankVersion));
+    }
 
     @GetMapping("/bank")
     public ResponseEntity<InternalQuestionBankResponse> getQuestionBank(

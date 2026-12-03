@@ -17,7 +17,8 @@ import com.dts.content_builder.domain.repository.QuestionBlockRepository;
 import com.dts.content_builder.domain.repository.QuestionOptionRepository;
 import com.dts.content_builder.domain.repository.QuestionRepository;
 import com.dts.content_builder.domain.specification.QuestionSpecification;
-import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -32,7 +33,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
-@RequiredArgsConstructor
+@Slf4j
 @Transactional
 public class QuestionService {
 
@@ -40,6 +41,23 @@ public class QuestionService {
     private final QuestionOptionRepository questionOptionRepository;
     private final QuestionBlockRepository questionBlockRepository;
     private final QuestionMapper questionMapper;
+    private PracticeSyncNotifier practiceSyncNotifier;
+
+    public QuestionService(
+            QuestionRepository questionRepository,
+            QuestionOptionRepository questionOptionRepository,
+            QuestionBlockRepository questionBlockRepository,
+            QuestionMapper questionMapper) {
+        this.questionRepository = questionRepository;
+        this.questionOptionRepository = questionOptionRepository;
+        this.questionBlockRepository = questionBlockRepository;
+        this.questionMapper = questionMapper;
+    }
+
+    @Autowired(required = false)
+    public void setPracticeSyncNotifier(PracticeSyncNotifier practiceSyncNotifier) {
+        this.practiceSyncNotifier = practiceSyncNotifier;
+    }
 
     public QuestionResponse createQuestion(CreateQuestionRequest request, UUID userId, QuestionStatus status) {
         validateBusinessRules(request, status);
@@ -58,6 +76,10 @@ public class QuestionService {
                 savedOptions.add(optionEntity);
             }
             savedOptions = questionOptionRepository.saveAll(savedOptions);
+        }
+
+        if (status == QuestionStatus.PUBLISHED && practiceSyncNotifier != null) {
+            practiceSyncNotifier.triggerSyncAfterCommit("question-created-published:" + question.getId());
         }
 
         return questionMapper.toResponse(question, savedOptions);
@@ -96,16 +118,26 @@ public class QuestionService {
             throw new org.springframework.security.access.AccessDeniedException("You do not have permission to update this question.");
         }
 
-        if (question.getStatus() == QuestionStatus.PUBLISHED) {
+        QuestionStatus previousStatus = question.getStatus();
+
+        if (previousStatus == QuestionStatus.PUBLISHED) {
             if (request.getStatus() != QuestionStatus.ARCHIVED && request.getStatus() != QuestionStatus.HIDDEN) {
-                throw new BusinessValidationException("Cannot update a PUBLISHED question. You can only transition its status to ARCHIVED or HIDDEN.");
+                throw new BusinessValidationException("Cannot update a PUBLISHED question. Transition it to ARCHIVED or HIDDEN first.");
             }
             if (!question.getContent().equals(request.getContent()) || question.getType() != request.getType()) {
-                throw new BusinessValidationException("Cannot modify the content or type of a PUBLISHED question. Please create a new version.");
+                throw new BusinessValidationException("Cannot modify the content or type of a PUBLISHED question. Transition it to ARCHIVED/HIDDEN first.");
+            }
+            if (practiceSyncNotifier != null) {
+                practiceSyncNotifier.checkImpact(id).ifPresent(impact -> {
+                    if (Boolean.TRUE.equals(impact.get("replacementRequired"))) {
+                        log.warn("Question {} transition {} -> {} affects dts-practice presets/quotas: {}",
+                                id, previousStatus, request.getStatus(), impact);
+                    }
+                });
             }
         }
 
-        if (request.getStatus() == QuestionStatus.PUBLISHED && question.getStatus() == QuestionStatus.DRAFT) {
+        if (request.getStatus() == QuestionStatus.PUBLISHED && previousStatus != QuestionStatus.PUBLISHED) {
             List<QuestionOptionEntity> options = questionOptionRepository.findByQuestionIdAndDeletedAtIsNullOrderBySortOrderAscCreatedAtAsc(id);
             if (options.size() < 2) {
                 throw new BusinessValidationException("Cannot publish question without at least 2 valid options.");
@@ -125,10 +157,22 @@ public class QuestionService {
                     throw new BusinessValidationException("TRUE_FALSE question must have exactly 1 correct answer.");
                 }
             }
+            List<QuestionOptionEntity> optionsToPublish = options.stream()
+                    .filter(opt -> opt.getStatus() != QuestionStatus.PUBLISHED)
+                    .toList();
+            if (!optionsToPublish.isEmpty()) {
+                optionsToPublish.forEach(opt -> opt.setStatus(QuestionStatus.PUBLISHED));
+                questionOptionRepository.saveAll(optionsToPublish);
+            }
         }
 
         questionMapper.updateEntity(question, request, userId);
         question = questionRepository.save(question);
+
+        if (practiceSyncNotifier != null
+                && (previousStatus == QuestionStatus.PUBLISHED || request.getStatus() == QuestionStatus.PUBLISHED)) {
+            practiceSyncNotifier.triggerSyncAfterCommit("question-status:" + previousStatus + "->" + request.getStatus() + ":" + id);
+        }
 
         return questionMapper.toResponse(question, null);
     }
