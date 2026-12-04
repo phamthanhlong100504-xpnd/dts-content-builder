@@ -64,6 +64,10 @@ public class ExamQuestionReadService {
 
     /** A complete catalog and licensed metadata from one repeatable-read database snapshot. */
     public InternalQuestionBankResponse getBank(String bankVersion, String licenseClass) {
+        return getBank(bankVersion, licenseClass, false);
+    }
+
+    public InternalQuestionBankResponse getBank(String bankVersion, String licenseClass, boolean includeArchived) {
         String license = normalizeLicense(licenseClass);
         if (license == null) {
             throw new BusinessValidationException("licenseClass is required for a source bank read");
@@ -71,7 +75,9 @@ public class ExamQuestionReadService {
         if (bankVersion == null || !bankVersion.matches("[A-Za-z0-9._:-]{1,128}")) {
             throw new BusinessValidationException("A valid bankVersion is required");
         }
-        var chapters = chapterRepository.findPublishedByBankVersion(bankVersion);
+        var chapters = includeArchived
+                ? chapterRepository.findByBankVersionIncludingArchived(bankVersion)
+                : chapterRepository.findPublishedByBankVersion(bankVersion);
         if (chapters.isEmpty()) {
             throw new ResourceNotFoundException("Published source bank not found");
         }
@@ -93,8 +99,10 @@ public class ExamQuestionReadService {
             } catch (IllegalArgumentException | ArithmeticException error) {
                 throw new BusinessValidationException("Source chapter has an invalid sourceChapterId");
             }
+            boolean validStatus = chapter.getStatus() == ChapterStatus.PUBLISHED
+                    || (includeArchived && chapter.getStatus() == ChapterStatus.ARCHIVED);
             if (chapter.getId() == null || chapter.getDeletedAt() != null
-                    || chapter.getStatus() != ChapterStatus.PUBLISHED
+                    || !validStatus
                     || !bankVersion.equals(metadata.get("bankVersion"))
                     || sourceId < 1 || sourceId > 6 || !numbers.add(sourceId)
                     || !chapterIds.add(chapter.getId())) {
@@ -105,7 +113,10 @@ public class ExamQuestionReadService {
         references.sort(Comparator.comparingInt(InternalQuestionBankResponse.ChapterReference::sourceChapterId));
         Map<UUID, InternalQuestionMetadataResponse> questions = new LinkedHashMap<>();
         for (var chapter : references) {
-            for (var question : getMetadata(chapter.id(), "CHAPTER", license)) {
+            List<InternalQuestionMetadataResponse> chapterQuestions = includeArchived
+                    ? getMetadata(chapter.id(), "CHAPTER", license, true)
+                    : getMetadata(chapter.id(), "CHAPTER", license);
+            for (var question : chapterQuestions) {
                 InternalQuestionMetadataResponse previous = questions.get(question.getId());
                 if (previous == null) {
                     questions.put(question.getId(), new InternalQuestionMetadataResponse(
@@ -293,8 +304,13 @@ public class ExamQuestionReadService {
 
     public List<InternalQuestionMetadataResponse> getMetadata(
             UUID contentId, String contentType, String licenseClass) {
+        return getMetadata(contentId, contentType, licenseClass, false);
+    }
+
+    public List<InternalQuestionMetadataResponse> getMetadata(
+            UUID contentId, String contentType, String licenseClass, boolean includeArchived) {
         String license = normalizeLicense(licenseClass);
-        List<UUID> chapterIds = publishedChapterIds(contentId, contentType);
+        List<UUID> chapterIds = publishedChapterIds(contentId, contentType, includeArchived);
         if (chapterIds.isEmpty()) {
             return List.of();
         }
@@ -312,7 +328,7 @@ public class ExamQuestionReadService {
         links.stream()
                 .filter(link -> link.getQuestionId() != null)
                 .filter(link -> chapterRank.containsKey(link.getChapterId()))
-                .filter(link -> publishedQuestionPath(link, linksById))
+                .filter(link -> publishedQuestionPath(link, linksById, includeArchived))
                 .sorted(Comparator
                         .comparing((QuestionBlockEntity link) -> chapterRank.get(link.getChapterId()))
                         .thenComparing(QuestionBlockEntity::getSortOrder,
@@ -331,7 +347,8 @@ public class ExamQuestionReadService {
         List<UUID> eligibleIds = chaptersByQuestion.keySet().stream()
                 .filter(id -> questions.containsKey(id))
                 .filter(id -> questions.get(id).getDeletedAt() == null)
-                .filter(id -> questions.get(id).getStatus() == QuestionStatus.PUBLISHED)
+                .filter(id -> questions.get(id).getStatus() == QuestionStatus.PUBLISHED
+                        || (includeArchived && questions.get(id).getStatus() == QuestionStatus.ARCHIVED))
                 .filter(id -> matchesLicense(questions.get(id), license))
                 .toList();
         if (eligibleIds.isEmpty()) {
@@ -358,6 +375,11 @@ public class ExamQuestionReadService {
 
     public List<InternalQuestionDetailResponse> getBatch(
             List<UUID> questionIds, String licenseClass) {
+        return getBatch(questionIds, licenseClass, false);
+    }
+
+    public List<InternalQuestionDetailResponse> getBatch(
+            List<UUID> questionIds, String licenseClass, boolean includeArchived) {
         String license = normalizeLicense(licenseClass);
         if (questionIds == null || questionIds.stream().anyMatch(id -> id == null)) {
             throw new BusinessValidationException("questionIds must not contain null values");
@@ -382,7 +404,8 @@ public class ExamQuestionReadService {
             if (question == null || question.getDeletedAt() != null) {
                 throw new ResourceNotFoundException("Question not found: " + id);
             }
-            if (question.getStatus() != QuestionStatus.PUBLISHED) {
+            if (question.getStatus() != QuestionStatus.PUBLISHED
+                    && !(includeArchived && question.getStatus() == QuestionStatus.ARCHIVED)) {
                 throw invalid(id, "Question is not PUBLISHED");
             }
             if (!matchesLicense(question, license)) {
@@ -404,7 +427,7 @@ public class ExamQuestionReadService {
         return result;
     }
 
-    private List<UUID> publishedChapterIds(UUID contentId, String contentType) {
+    private List<UUID> publishedChapterIds(UUID contentId, String contentType, boolean includeArchived) {
         if (contentId == null || contentType == null) {
             throw new BusinessValidationException("contentId and contentType are required");
         }
@@ -414,7 +437,8 @@ public class ExamQuestionReadService {
         }
         var chapter = chapterRepository.findByIdAndDeletedAtIsNull(contentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Chapter not found: " + contentId));
-        if (chapter.getStatus() != ChapterStatus.PUBLISHED) {
+        if (chapter.getStatus() != ChapterStatus.PUBLISHED
+                && !(includeArchived && chapter.getStatus() == ChapterStatus.ARCHIVED)) {
             throw new BusinessValidationException("Source chapter is not PUBLISHED: " + contentId);
         }
         return List.of(contentId);
@@ -422,10 +446,17 @@ public class ExamQuestionReadService {
 
     private boolean publishedQuestionPath(
             QuestionBlockEntity link, Map<UUID, QuestionBlockEntity> links) {
+        return publishedQuestionPath(link, links, false);
+    }
+
+    private boolean publishedQuestionPath(
+            QuestionBlockEntity link, Map<UUID, QuestionBlockEntity> links, boolean includeArchived) {
         Set<UUID> seen = new HashSet<>();
         QuestionBlockEntity current = link;
         while (current != null && seen.add(current.getId())) {
-            if (current.getDeletedAt() != null || current.getStatus() != ChapterStatus.PUBLISHED
+            boolean validStatus = current.getStatus() == ChapterStatus.PUBLISHED
+                    || (includeArchived && current.getStatus() == ChapterStatus.ARCHIVED);
+            if (current.getDeletedAt() != null || !validStatus
                     || !link.getChapterId().equals(current.getChapterId())) {
                 return false;
             }

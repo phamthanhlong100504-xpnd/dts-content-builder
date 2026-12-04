@@ -173,7 +173,7 @@ class ExamQuestionBankReadServiceTest {
     void controllerChecksAccessBeforeReadingAndAddsNoStore() {
         ExamSourceAccess access = mock(ExamSourceAccess.class);
         var controller = new InternalQuestionController(service, access);
-        var response = controller.getQuestionBank(BANK, "B", null);
+        var response = controller.getQuestionBank(BANK, "B", false, null);
         verify(access).requireAccess(null);
         assertEquals(200, response.getStatusCode().value());
         assertEquals("no-store", response.getHeaders().getCacheControl());
@@ -186,7 +186,7 @@ class ExamQuestionBankReadServiceTest {
         var access = mock(ExamSourceAccess.class);
         doThrow(new AccessDeniedException("denied")).when(access).requireAccess(null);
         var controller = new InternalQuestionController(reader, access);
-        assertThrows(AccessDeniedException.class, () -> controller.getQuestionBank(BANK, "B", null));
+        assertThrows(AccessDeniedException.class, () -> controller.getQuestionBank(BANK, "B", false, null));
         verifyNoInteractions(reader);
     }
 

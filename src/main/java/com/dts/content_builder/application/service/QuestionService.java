@@ -1,9 +1,12 @@
 package com.dts.content_builder.application.service;
 
+import com.dts.content_builder.api.form.BulkQuestionImportRequest;
 import com.dts.content_builder.api.form.CreateQuestionRequest;
 import com.dts.content_builder.api.form.QuestionOptionItemRequest;
 import com.dts.content_builder.api.form.ReviseQuestionRequest;
 import com.dts.content_builder.api.form.UpdateQuestionRequest;
+import com.dts.content_builder.api.response.BankVersionSummary;
+import com.dts.content_builder.api.response.BulkQuestionImportResponse;
 import com.dts.content_builder.api.response.PageResponse;
 import com.dts.content_builder.api.response.QuestionResponse;
 import com.dts.content_builder.application.enums.ChapterStatus;
@@ -12,9 +15,11 @@ import com.dts.content_builder.application.enums.QuestionType;
 import com.dts.content_builder.application.exception.BusinessValidationException;
 import com.dts.content_builder.application.exception.ResourceNotFoundException;
 import com.dts.content_builder.application.mapper.QuestionMapper;
+import com.dts.content_builder.domain.entity.ChapterEntity;
 import com.dts.content_builder.domain.entity.QuestionBlockEntity;
 import com.dts.content_builder.domain.entity.QuestionEntity;
 import com.dts.content_builder.domain.entity.QuestionOptionEntity;
+import com.dts.content_builder.domain.repository.ChapterRepository;
 import com.dts.content_builder.domain.repository.QuestionBlockRepository;
 import com.dts.content_builder.domain.repository.QuestionOptionRepository;
 import com.dts.content_builder.domain.repository.QuestionRepository;
@@ -50,6 +55,7 @@ public class QuestionService {
     private PracticeSyncNotifier practiceSyncNotifier;
     private EditorialPublishGuard editorialPublishGuard;
     private TheoryContentKafkaPublisher theoryContentKafkaPublisher;
+    private ChapterRepository chapterRepository;
 
     public QuestionService(
             QuestionRepository questionRepository,
@@ -75,6 +81,11 @@ public class QuestionService {
     @Autowired(required = false)
     public void setTheoryContentKafkaPublisher(TheoryContentKafkaPublisher theoryContentKafkaPublisher) {
         this.theoryContentKafkaPublisher = theoryContentKafkaPublisher;
+    }
+
+    @Autowired(required = false)
+    public void setChapterRepository(ChapterRepository chapterRepository) {
+        this.chapterRepository = chapterRepository;
     }
 
     public QuestionResponse createQuestion(CreateQuestionRequest request, UUID userId, QuestionStatus status) {
@@ -446,6 +457,377 @@ public class QuestionService {
 
         questionRepository.softDeleteQuestion(id, userId);
         questionOptionRepository.softDeleteOptionsByQuestionId(id, userId);
+    }
+
+    private static final List<String> ALL_LICENSES = List.of(
+            "A1", "A", "B1", "B", "C1", "C", "D1", "D2", "D",
+            "BE", "C1E", "CE", "D1E", "D2E", "DE"
+    );
+
+    private static final Map<Integer, String> DEFAULT_CHAPTER_TITLES = Map.of(
+            1, "Chương 1: Quy định chung và quy tắc giao thông đường bộ",
+            2, "Chương 2: Văn hóa giao thông, đạo đức người lái xe, kỹ năng PCCC và cứu hộ, cứu nạn",
+            3, "Chương 3: Kỹ thuật lái xe",
+            4, "Chương 4: Cấu tạo và sửa chữa",
+            5, "Chương 5: Báo hiệu đường bộ",
+            6, "Chương 6: Giải thế sa hình và kỹ năng xử lý tình huống giao thông"
+    );
+
+    @Transactional(readOnly = true)
+    public List<BankVersionSummary> listBankVersions() {
+        if (chapterRepository == null) {
+            return List.of(new BankVersionSummary(TheoryContentKafkaPublisher.DEFAULT_BANK_VERSION, "PUBLISHED", 6, 0, null));
+        }
+        List<ChapterEntity> chapters = chapterRepository.findAllOfficialBankChapters();
+        Map<String, List<ChapterEntity>> byBank = chapters.stream()
+                .filter(c -> c.getMetadata() != null && c.getMetadata().get("bankVersion") instanceof String)
+                .collect(Collectors.groupingBy(c -> c.getMetadata().get("bankVersion").toString()));
+
+        if (byBank.isEmpty()) {
+            return List.of(new BankVersionSummary(TheoryContentKafkaPublisher.DEFAULT_BANK_VERSION, "PUBLISHED", 6, 0, null));
+        }
+
+        List<QuestionEntity> theoryQuestions = questionRepository.findByTypeNotAndDeletedAtIsNull(QuestionType.SIMULATION);
+        Map<String, Long> countByBank = theoryQuestions.stream()
+                .filter(q -> q.getStatus() == QuestionStatus.PUBLISHED || q.getStatus() == QuestionStatus.ARCHIVED)
+                .filter(q -> q.getMetadata() != null && q.getMetadata().get("bankVersion") instanceof String)
+                .collect(Collectors.groupingBy(q -> q.getMetadata().get("bankVersion").toString(), Collectors.counting()));
+
+        return byBank.entrySet().stream()
+                .map(entry -> {
+                    String ver = entry.getKey();
+                    List<ChapterEntity> chList = entry.getValue();
+                    boolean hasPublished = chList.stream().anyMatch(c -> c.getStatus() == ChapterStatus.PUBLISHED);
+                    String status = hasPublished ? "PUBLISHED" : "ARCHIVED";
+                    LocalDateTime latest = chList.stream()
+                            .map(c -> c.getUpdatedAt() != null ? c.getUpdatedAt() : c.getCreatedAt())
+                            .filter(java.util.Objects::nonNull)
+                            .max(LocalDateTime::compareTo)
+                            .orElse(null);
+                    return new BankVersionSummary(ver, status, chList.size(), countByBank.getOrDefault(ver, 0L), latest);
+                })
+                .sorted(Comparator
+                        .comparingInt((BankVersionSummary s) -> "PUBLISHED".equals(s.status()) ? 0 : 1)
+                        .thenComparing(BankVersionSummary::updatedAt, Comparator.nullsLast(Comparator.reverseOrder()))
+                        .thenComparing(BankVersionSummary::bankVersion, Comparator.reverseOrder()))
+                .toList();
+    }
+
+    @Transactional
+    public BulkQuestionImportResponse importBulkQuestions(BulkQuestionImportRequest request, UUID userId) {
+        if (request == null || request.getItems() == null || request.getItems().isEmpty()) {
+            throw new BusinessValidationException("Danh sách câu hỏi import không được rỗng.");
+        }
+        String mode = request.getMode() == null ? "CUSTOM" : request.getMode().trim().toUpperCase(java.util.Locale.ROOT);
+        if (!"OFFICIAL".equals(mode) && !"CUSTOM".equals(mode)) {
+            throw new BusinessValidationException("mode phải là OFFICIAL hoặc CUSTOM.");
+        }
+
+        boolean official = "OFFICIAL".equals(mode);
+        boolean publishImmediately = official || Boolean.TRUE.equals(request.getPublishImmediately());
+        boolean archivePrev = official && Boolean.TRUE.equals(request.getArchivePreviousBankVersion());
+        String duplicatePolicy = request.getOnDuplicate() == null ? "SKIP" : request.getOnDuplicate().trim().toUpperCase(java.util.Locale.ROOT);
+        if (!"SKIP".equals(duplicatePolicy) && !"REVISE".equals(duplicatePolicy)) {
+            duplicatePolicy = "SKIP";
+        }
+
+        String bankVersion = null;
+        if (official) {
+            if (request.getBankVersion() == null || !request.getBankVersion().trim().matches("[A-Za-z0-9._:-]{1,128}")) {
+                throw new BusinessValidationException("Ngân hàng chuẩn bắt buộc có bankVersion hợp lệ (vd: dts-2026-600-v2).");
+            }
+            bankVersion = request.getBankVersion().trim();
+            if (chapterRepository == null) {
+                throw new IllegalStateException("ChapterRepository is required for OFFICIAL bulk import");
+            }
+        }
+
+        // Pre-validate every item before mutating any records
+        for (int i = 0; i < request.getItems().size(); i++) {
+            int rowNum = i + 1;
+            BulkQuestionImportRequest.ImportItem item = request.getItems().get(i);
+            if (item == null || item.getContent() == null || item.getContent().isBlank()) {
+                throw new BusinessValidationException("Dòng " + rowNum + ": Thiếu nội dung câu hỏi.");
+            }
+            QuestionType qType = item.getQuestionType() != null ? item.getQuestionType() : QuestionType.SINGLE_CHOICE;
+            if (qType == QuestionType.SIMULATION) {
+                throw new BusinessValidationException("Dòng " + rowNum + ": Import CSV không áp dụng cho câu hỏi mô phỏng.");
+            }
+            List<QuestionOptionItemRequest> opts = item.getOptions();
+            if (opts == null || opts.size() < 2) {
+                throw new BusinessValidationException("Dòng " + rowNum + ": Cần ít nhất 2 đáp án hợp lệ.");
+            }
+            long correctCount = opts.stream().filter(o -> Boolean.TRUE.equals(o.getIsCorrect())).count();
+            if (correctCount == 0 || (qType == QuestionType.SINGLE_CHOICE && correctCount != 1)) {
+                throw new BusinessValidationException("Dòng " + rowNum + ": Phải có đúng 1 đáp án đúng (SINGLE_CHOICE).");
+            }
+            if (official) {
+                Integer chNum = item.getChapterNumber();
+                if (chNum == null || chNum < 1 || chNum > 6) {
+                    throw new BusinessValidationException("Dòng " + rowNum + ": Ngân hàng chuẩn yêu cầu chapterNumber từ 1 đến 6.");
+                }
+            }
+        }
+
+        if (publishImmediately || archivePrev) {
+            allowEditorialPublish();
+        }
+
+        Map<Integer, ChapterEntity> officialChapters = new LinkedHashMap<>();
+        Map<Integer, QuestionEntity> existingBySourceId = new HashMap<>();
+        int maxSourceId = 0;
+        int chaptersTouched = 0;
+        List<ChapterEntity> chaptersToSync = new ArrayList<>();
+
+        if (official) {
+            if (archivePrev) {
+                final String targetBankVersion = bankVersion;
+                List<ChapterEntity> oldChapters = chapterRepository.findAllOfficialBankChapters().stream()
+                        .filter(c -> c.getStatus() == ChapterStatus.PUBLISHED)
+                        .filter(c -> !targetBankVersion.equals(c.getMetadata().get("bankVersion")))
+                        .toList();
+                for (ChapterEntity oldCh : oldChapters) {
+                    oldCh.setStatus(ChapterStatus.ARCHIVED);
+                    oldCh.setUpdatedBy(userId);
+                    oldCh.setUpdatedAt(LocalDateTime.now());
+                }
+                if (!oldChapters.isEmpty()) {
+                    chapterRepository.saveAll(oldChapters);
+                }
+
+                List<QuestionEntity> oldQuestions = questionRepository.findByStatusAndTypeNotAndDeletedAtIsNull(
+                                QuestionStatus.PUBLISHED, QuestionType.SIMULATION).stream()
+                        .filter(q -> q.getMetadata() != null && q.getMetadata().get("bankVersion") instanceof String bv
+                                && !bv.isBlank() && !targetBankVersion.equals(bv))
+                        .toList();
+                for (QuestionEntity oldQ : oldQuestions) {
+                    oldQ.setStatus(QuestionStatus.ARCHIVED);
+                    oldQ.setUpdatedBy(userId);
+                    oldQ.setUpdatedAt(LocalDateTime.now());
+                }
+                if (!oldQuestions.isEmpty()) {
+                    questionRepository.saveAll(oldQuestions);
+                }
+            }
+
+            List<ChapterEntity> existingChapters = chapterRepository.findByBankVersionIncludingArchived(bankVersion);
+            for (ChapterEntity ch : existingChapters) {
+                Object rawNum = ch.getMetadata() == null ? null : ch.getMetadata().get("sourceChapterId");
+                if (rawNum instanceof Number n) {
+                    int num = n.intValue();
+                    if (num >= 1 && num <= 6) {
+                        if (ch.getStatus() != ChapterStatus.PUBLISHED) {
+                            ch.setStatus(ChapterStatus.PUBLISHED);
+                            ch.setUpdatedBy(userId);
+                            ch.setUpdatedAt(LocalDateTime.now());
+                            ch = chapterRepository.save(ch);
+                        }
+                        officialChapters.put(num, ch);
+                    }
+                }
+            }
+            for (int num = 1; num <= 6; num++) {
+                if (!officialChapters.containsKey(num)) {
+                    Map<String, Object> chMeta = new LinkedHashMap<>();
+                    chMeta.put("bankVersion", bankVersion);
+                    chMeta.put("sourceChapterId", num);
+                    ChapterEntity createdCh = ChapterEntity.builder()
+                            .id(UUID.randomUUID())
+                            .title(DEFAULT_CHAPTER_TITLES.get(num))
+                            .status(ChapterStatus.PUBLISHED)
+                            .metadata(chMeta)
+                            .createdBy(userId)
+                            .createdAt(LocalDateTime.now())
+                            .updatedBy(userId)
+                            .updatedAt(LocalDateTime.now())
+                            .build();
+                    createdCh = chapterRepository.save(createdCh);
+                    officialChapters.put(num, createdCh);
+                    chaptersToSync.add(createdCh);
+                    chaptersTouched++;
+                }
+            }
+
+            List<QuestionEntity> publishedSameBank = questionRepository.findByStatusAndTypeNotAndDeletedAtIsNull(
+                    QuestionStatus.PUBLISHED, QuestionType.SIMULATION);
+            for (QuestionEntity q : publishedSameBank) {
+                if (q.getMetadata() != null && bankVersion.equals(q.getMetadata().get("bankVersion"))) {
+                    Object sid = q.getMetadata().get("sourceQuestionId");
+                    if (sid instanceof Number n) {
+                        existingBySourceId.put(n.intValue(), q);
+                        maxSourceId = Math.max(maxSourceId, n.intValue());
+                    }
+                }
+            }
+        }
+
+        int createdCount = 0;
+        int revisedCount = 0;
+        int skippedCount = 0;
+        QuestionStatus targetStatus = publishImmediately ? QuestionStatus.PUBLISHED : QuestionStatus.DRAFT;
+        record PendingSync(QuestionEntity question, UUID previousId) {}
+        List<PendingSync> pendingQuestionSync = new ArrayList<>();
+
+        for (BulkQuestionImportRequest.ImportItem item : request.getItems()) {
+            QuestionType qType = item.getQuestionType() != null ? item.getQuestionType() : QuestionType.SINGLE_CHOICE;
+            Map<String, Object> metadata = new LinkedHashMap<>();
+            UUID previousQuestionId = null;
+
+            if (official) {
+                Integer sourceId = item.getSourceQuestionId();
+                if (sourceId == null || sourceId < 1) {
+                    sourceId = ++maxSourceId;
+                } else {
+                    maxSourceId = Math.max(maxSourceId, sourceId);
+                }
+
+                QuestionEntity existing = existingBySourceId.get(sourceId);
+                if (existing != null) {
+                    if ("SKIP".equals(duplicatePolicy)) {
+                        skippedCount++;
+                        continue;
+                    }
+                    // REVISE existing published question in place cleanly
+                    existing.setStatus(QuestionStatus.ARCHIVED);
+                    existing.setUpdatedBy(userId);
+                    existing.setUpdatedAt(LocalDateTime.now());
+                    questionRepository.save(existing);
+
+                    previousQuestionId = existing.getId();
+                    UUID logicalId = parseUuid(existing.getMetadata() == null ? null : existing.getMetadata().get("logicalQuestionId"));
+                    if (logicalId == null) {
+                        logicalId = existing.getId();
+                    }
+                    metadata.put("previousQuestionId", existing.getId().toString());
+                    metadata.put("logicalQuestionId", logicalId.toString());
+                    metadata.put("questionVersion", resolveVersionNumber(existing.getMetadata()) + 1);
+                } else {
+                    metadata.put("questionVersion", 1);
+                }
+
+                ChapterEntity chapter = officialChapters.get(item.getChapterNumber());
+                metadata.put("bankVersion", bankVersion);
+                metadata.put("sourceQuestionId", sourceId);
+                metadata.put("targetChapterIds", List.of(chapter.getId().toString()));
+
+                List<String> applicable = normalizeLicenses(item.getApplicableLicenses());
+                if (applicable.isEmpty()) {
+                    applicable = ALL_LICENSES;
+                }
+                List<String> critical = normalizeLicenses(item.getCriticalLicenses()).stream()
+                        .filter(applicable::contains)
+                        .toList();
+                boolean isCrit = Boolean.TRUE.equals(item.getIsCritical()) || !critical.isEmpty();
+                metadata.put("applicableLicenses", applicable);
+                metadata.put("criticalLicenses", critical);
+                metadata.put("isCritical", isCrit);
+            } else {
+                metadata.put("isCritical", Boolean.TRUE.equals(item.getIsCritical()));
+            }
+
+            Map<String, Object> explanations = item.getExplanation() != null && !item.getExplanation().isBlank()
+                    ? Map.of("text", item.getExplanation().trim())
+                    : Map.of();
+            List<String> mediaIds = item.getMediaFileId() != null
+                    ? List.of(item.getMediaFileId().toString())
+                    : List.of();
+
+            QuestionEntity saved = QuestionEntity.builder()
+                    .id(UUID.randomUUID())
+                    .type(qType)
+                    .content(item.getContent().trim())
+                    .explanations(explanations)
+                    .mediaFileIds(mediaIds)
+                    .status(targetStatus)
+                    .metadata(metadata)
+                    .createdBy(userId)
+                    .createdAt(LocalDateTime.now())
+                    .updatedBy(userId)
+                    .updatedAt(LocalDateTime.now())
+                    .build();
+            saved = questionRepository.save(saved);
+
+            List<QuestionOptionEntity> optionsToSave = new ArrayList<>();
+            int sortIdx = 0;
+            for (QuestionOptionItemRequest optReq : item.getOptions()) {
+                optionsToSave.add(QuestionOptionEntity.builder()
+                        .id(UUID.randomUUID())
+                        .questionId(saved.getId())
+                        .content(optReq.getContent().trim())
+                        .sortOrder(optReq.getSortOrder() != null ? optReq.getSortOrder() : sortIdx)
+                        .isCorrect(Boolean.TRUE.equals(optReq.getIsCorrect()))
+                        .status(targetStatus)
+                        .createdBy(userId)
+                        .createdAt(LocalDateTime.now())
+                        .build());
+                sortIdx++;
+            }
+            questionOptionRepository.saveAll(optionsToSave);
+
+            if (official) {
+                ChapterEntity chapter = officialChapters.get(item.getChapterNumber());
+                if (previousQuestionId != null) {
+                    repointQuestionBlocks(previousQuestionId, saved.getId(), metadata, userId);
+                    revisedCount++;
+                } else {
+                    int blockOrder = (int) questionBlockRepository.countByChapterIdAndDeletedAtIsNull(chapter.getId());
+                    QuestionBlockEntity block = QuestionBlockEntity.builder()
+                            .id(UUID.randomUUID())
+                            .chapterId(chapter.getId())
+                            .questionId(saved.getId())
+                            .sortOrder(blockOrder)
+                            .status(ChapterStatus.PUBLISHED)
+                            .createdBy(userId)
+                            .createdAt(LocalDateTime.now())
+                            .build();
+                    questionBlockRepository.save(block);
+                    createdCount++;
+                }
+                existingBySourceId.put((Integer) metadata.get("sourceQuestionId"), saved);
+            } else {
+                createdCount++;
+            }
+
+            if (targetStatus == QuestionStatus.PUBLISHED) {
+                pendingQuestionSync.add(new PendingSync(saved, previousQuestionId));
+            }
+        }
+
+        List<String> syncedTopics = new ArrayList<>();
+        if (theoryContentKafkaPublisher != null) {
+            for (ChapterEntity ch : chaptersToSync) {
+                theoryContentKafkaPublisher.publishChapterEventAfterCommit(ch, "CHAPTER_PUBLISHED");
+            }
+            for (PendingSync p : pendingQuestionSync) {
+                theoryContentKafkaPublisher.publishQuestionPublishedAfterCommit(p.question(), p.previousId());
+            }
+            if (!chaptersToSync.isEmpty() || !pendingQuestionSync.isEmpty()) {
+                syncedTopics.add("dts.content-builder.theory-sync.v1");
+            }
+        }
+
+        return new BulkQuestionImportResponse(
+                mode,
+                bankVersion,
+                request.getItems().size(),
+                createdCount,
+                revisedCount,
+                skippedCount,
+                chaptersTouched,
+                List.copyOf(syncedTopics)
+        );
+    }
+
+    private List<String> normalizeLicenses(List<String> raw) {
+        if (raw == null || raw.isEmpty()) {
+            return List.of();
+        }
+        return raw.stream()
+                .filter(java.util.Objects::nonNull)
+                .map(s -> s.trim().toUpperCase(java.util.Locale.ROOT))
+                .filter(ALL_LICENSES::contains)
+                .distinct()
+                .toList();
     }
 
     private void validateBusinessRules(CreateQuestionRequest request, QuestionStatus status) {

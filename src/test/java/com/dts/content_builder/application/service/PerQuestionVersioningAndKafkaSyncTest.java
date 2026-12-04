@@ -68,6 +68,7 @@ class PerQuestionVersioningAndKafkaSyncTest {
         );
         questionService.setTheoryContentKafkaPublisher(kafkaPublisher);
         questionService.setEditorialPublishGuard(new EditorialPublishGuard(null));
+        questionService.setChapterRepository(chapterRepository);
     }
 
     @Test
@@ -171,5 +172,102 @@ class PerQuestionVersioningAndKafkaSyncTest {
         assertEquals(1, report.questionsSent());
         assertEquals(0, report.skippedInvalidQuestions());
         verify(kafkaTemplate, times(2)).send(eq("dts.content-builder.theory-sync.v1"), anyString(), anyString());
+    }
+
+    @Test
+    void importBulkOfficialCreatesNewBankVersionArchivesPreviousAndPublishesKafka() {
+        UUID userId = UUID.randomUUID();
+        ChapterEntity oldCh = ChapterEntity.builder()
+                .id(UUID.randomUUID()).title("Chương 1 cũ").status(ChapterStatus.PUBLISHED)
+                .metadata(Map.of("bankVersion", "dts-2026-600-v1", "sourceChapterId", 1)).build();
+        QuestionEntity oldQ = QuestionEntity.builder()
+                .id(UUID.randomUUID()).type(QuestionType.SINGLE_CHOICE).content("Câu cũ")
+                .status(QuestionStatus.PUBLISHED)
+                .metadata(Map.of("bankVersion", "dts-2026-600-v1", "sourceQuestionId", 1)).build();
+
+        when(chapterRepository.findAllOfficialBankChapters()).thenReturn(List.of(oldCh));
+        when(chapterRepository.findByBankVersionIncludingArchived("dts-2026-600-v2")).thenReturn(List.of());
+        when(chapterRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(chapterRepository.saveAll(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(questionRepository.findByStatusAndTypeNotAndDeletedAtIsNull(QuestionStatus.PUBLISHED, QuestionType.SIMULATION))
+                .thenReturn(List.of(oldQ));
+        when(questionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(questionRepository.saveAll(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(optionRepository.saveAll(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(optionRepository.findByQuestionIdAndDeletedAtIsNullOrderBySortOrderAscCreatedAtAsc(any()))
+                .thenReturn(List.of(
+                        com.dts.content_builder.domain.entity.QuestionOptionEntity.builder()
+                                .id(UUID.randomUUID()).content("Đáp án 1").isCorrect(true).sortOrder(1).build(),
+                        com.dts.content_builder.domain.entity.QuestionOptionEntity.builder()
+                                .id(UUID.randomUUID()).content("Đáp án 2").isCorrect(false).sortOrder(2).build()
+                ));
+        when(blockRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        var opt1 = new com.dts.content_builder.api.form.QuestionOptionItemRequest();
+        opt1.setContent("Đáp án 1");
+        opt1.setIsCorrect(true);
+        var opt2 = new com.dts.content_builder.api.form.QuestionOptionItemRequest();
+        opt2.setContent("Đáp án 2");
+        opt2.setIsCorrect(false);
+
+        var item = new com.dts.content_builder.api.form.BulkQuestionImportRequest.ImportItem();
+        item.setChapterNumber(1);
+        item.setSourceQuestionId(1);
+        item.setContent("Câu hỏi mới v2");
+        item.setOptions(List.of(opt1, opt2));
+        item.setApplicableLicenses(List.of("A", "B"));
+
+        var req = new com.dts.content_builder.api.form.BulkQuestionImportRequest();
+        req.setMode("OFFICIAL");
+        req.setBankVersion("dts-2026-600-v2");
+        req.setArchivePreviousBankVersion(true);
+        req.setPublishImmediately(true);
+        req.setItems(List.of(item));
+
+        var resp = questionService.importBulkQuestions(req, userId);
+
+        assertEquals("OFFICIAL", resp.mode());
+        assertEquals("dts-2026-600-v2", resp.bankVersion());
+        assertEquals(1, resp.createdCount());
+        assertEquals(6, resp.chaptersCreatedOrUpdated());
+        assertEquals(ChapterStatus.ARCHIVED, oldCh.getStatus());
+        assertEquals(QuestionStatus.ARCHIVED, oldQ.getStatus());
+        verify(kafkaTemplate, atLeast(7)).send(eq("dts.content-builder.theory-sync.v1"), anyString(), anyString());
+    }
+
+    @Test
+    void importBulkCustomHasNoBankVersionAndListsOfficialBankVersions() {
+        UUID userId = UUID.randomUUID();
+        when(questionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(optionRepository.saveAll(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        var opt1 = new com.dts.content_builder.api.form.QuestionOptionItemRequest();
+        opt1.setContent("Đúng");
+        opt1.setIsCorrect(true);
+        var opt2 = new com.dts.content_builder.api.form.QuestionOptionItemRequest();
+        opt2.setContent("Sai");
+        opt2.setIsCorrect(false);
+
+        var item = new com.dts.content_builder.api.form.BulkQuestionImportRequest.ImportItem();
+        item.setContent("Câu tự biên CSV");
+        item.setOptions(List.of(opt1, opt2));
+
+        var req = new com.dts.content_builder.api.form.BulkQuestionImportRequest();
+        req.setMode("CUSTOM");
+        req.setPublishImmediately(false);
+        req.setItems(List.of(item));
+
+        var resp = questionService.importBulkQuestions(req, userId);
+        assertEquals("CUSTOM", resp.mode());
+        assertNull(resp.bankVersion());
+        assertEquals(1, resp.createdCount());
+
+        ChapterEntity ch = ChapterEntity.builder()
+                .id(UUID.randomUUID()).status(ChapterStatus.PUBLISHED)
+                .metadata(Map.of("bankVersion", "dts-2026-600-v1", "sourceChapterId", 1)).build();
+        when(chapterRepository.findAllOfficialBankChapters()).thenReturn(List.of(ch));
+        var versions = questionService.listBankVersions();
+        assertEquals(1, versions.size());
+        assertEquals("dts-2026-600-v1", versions.getFirst().bankVersion());
     }
 }

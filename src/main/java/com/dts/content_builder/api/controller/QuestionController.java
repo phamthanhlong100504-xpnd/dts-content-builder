@@ -1,8 +1,11 @@
 package com.dts.content_builder.api.controller;
 
+import com.dts.content_builder.api.form.BulkQuestionImportRequest;
 import com.dts.content_builder.api.form.CreateQuestionRequest;
 import com.dts.content_builder.api.form.ReviseQuestionRequest;
 import com.dts.content_builder.api.form.UpdateQuestionRequest;
+import com.dts.content_builder.api.response.BankVersionSummary;
+import com.dts.content_builder.api.response.BulkQuestionImportResponse;
 import com.dts.content_builder.api.response.PageResponse;
 import com.dts.content_builder.api.response.QuestionResponse;
 import com.dts.content_builder.application.enums.QuestionStatus;
@@ -125,6 +128,21 @@ public class QuestionController {
     @PreAuthorize("hasAuthority('PERM_questions:read')")
     public List<QuestionResponse> listQuestionVersions(@PathVariable UUID id) {
         return questionService.listQuestionVersions(id);
+    }
+
+    @GetMapping("/bank-versions")
+    @PreAuthorize("hasAuthority('PERM_questions:read')")
+    public List<BankVersionSummary> listBankVersions() {
+        return questionService.listBankVersions();
+    }
+
+    @PostMapping("/import-bulk")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('PERM_questions:create')")
+    public BulkQuestionImportResponse importBulkQuestions(
+            @Valid @RequestBody BulkQuestionImportRequest request,
+            @AuthenticationPrincipal UUID userId) {
+        return questionService.importBulkQuestions(request, userId);
     }
 
     @PostMapping("/kafka-backfill")

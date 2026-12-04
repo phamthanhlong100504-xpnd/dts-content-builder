@@ -70,10 +70,11 @@ public class InternalQuestionController {
     public ResponseEntity<InternalQuestionBankResponse> getQuestionBank(
             @RequestParam("bankVersion") String bankVersion,
             @RequestParam("licenseClass") String licenseClass,
+            @RequestParam(value = "includeArchived", required = false, defaultValue = "false") boolean includeArchived,
             @RequestHeader(value = ExamSourceAccess.HEADER_NAME, required = false) String serviceToken) {
         examSourceAccess.requireAccess(serviceToken);
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
-                .body(examQuestionReadService.getBank(bankVersion, licenseClass));
+                .body(examQuestionReadService.getBank(bankVersion, licenseClass, includeArchived));
     }
 
     @GetMapping("/metadata")
@@ -81,22 +82,24 @@ public class InternalQuestionController {
             @RequestParam("contentId") UUID contentId,
             @RequestParam("contentType") String contentType,
             @RequestParam(value = "licenseClass", required = false) String licenseClass,
+            @RequestParam(value = "includeArchived", required = false, defaultValue = "false") boolean includeArchived,
             @RequestHeader(value = ExamSourceAccess.HEADER_NAME, required = false) String serviceToken) {
         examSourceAccess.requireAccess(serviceToken);
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
-                .body(examQuestionReadService.getMetadata(contentId, contentType, licenseClass));
+                .body(examQuestionReadService.getMetadata(contentId, contentType, licenseClass, includeArchived));
     }
 
     @PostMapping("/batch")
     public ResponseEntity<List<InternalQuestionDetailResponse>> getQuestionsBatch(
             @RequestBody List<UUID> questionIds,
             @RequestParam(value = "licenseClass", required = false) String licenseClass,
+            @RequestParam(value = "includeArchived", required = false, defaultValue = "false") boolean includeArchived,
             @RequestHeader(value = ExamSourceAccess.HEADER_NAME, required = false) String serviceToken) {
         examSourceAccess.requireAccess(serviceToken);
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
-                .body(examQuestionReadService.getBatch(questionIds, licenseClass));
+                .body(examQuestionReadService.getBatch(questionIds, licenseClass, includeArchived));
     }
 
     @PostMapping("/kafka-backfill")

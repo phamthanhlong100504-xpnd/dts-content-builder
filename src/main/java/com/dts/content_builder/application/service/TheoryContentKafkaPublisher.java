@@ -420,7 +420,7 @@ public class TheoryContentKafkaPublisher {
         if (val instanceof String str && !str.isBlank()) {
             return str.trim();
         }
-        return DEFAULT_BANK_VERSION;
+        return null;
     }
 
     private static Object meta(Map<String, Object> metadata, String key) {

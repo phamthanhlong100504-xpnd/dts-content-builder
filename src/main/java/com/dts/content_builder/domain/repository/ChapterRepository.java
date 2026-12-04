@@ -19,6 +19,16 @@ public interface ChapterRepository extends JpaRepository<ChapterEntity, UUID>, J
             + "ORDER BY c.id", nativeQuery = true)
     java.util.List<ChapterEntity> findPublishedByBankVersion(@Param("bankVersion") String bankVersion);
 
+    @Query(value = "SELECT c.* FROM chapters c WHERE c.deleted_at IS NULL "
+            + "AND c.status IN ('PUBLISHED', 'ARCHIVED') AND c.metadata ->> 'bankVersion' = :bankVersion "
+            + "ORDER BY c.id", nativeQuery = true)
+    java.util.List<ChapterEntity> findByBankVersionIncludingArchived(@Param("bankVersion") String bankVersion);
+
+    @Query(value = "SELECT c.* FROM chapters c WHERE c.deleted_at IS NULL "
+            + "AND c.metadata ->> 'bankVersion' IS NOT NULL "
+            + "AND c.metadata ->> 'sourceChapterId' IN ('1','2','3','4','5','6')", nativeQuery = true)
+    java.util.List<ChapterEntity> findAllOfficialBankChapters();
+
     Optional<ChapterEntity> findByIdAndDeletedAtIsNull(UUID id);
 
     java.util.List<ChapterEntity> findByStatusAndDeletedAtIsNullOrderByCreatedAtAsc(ChapterStatus status);
