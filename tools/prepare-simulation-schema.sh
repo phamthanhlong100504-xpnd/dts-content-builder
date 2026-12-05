@@ -3,7 +3,6 @@ set -euo pipefail
 
 migration=${1:?Pass the path to V23__simulation_display_names.sql}
 test -s "$migration"
-postgres_container=${CONTENT_BUILDER_POSTGRES_CONTAINER:-dts-postgres}
 
 {
   cat <<'SQL'
@@ -44,5 +43,5 @@ SQL
 SELECT bank_version, chapter_id, display_name FROM public.simulation_chapter_display_names LIMIT 0;
 SELECT bank_version, scenario_id, display_name FROM public.simulation_scenario_display_names LIMIT 0;
 SQL
-} | PGPASSWORD="${CI_DB_PASSWORD:-}" docker exec --user postgres -e PGPASSWORD -i "$postgres_container" \
-    psql -X -w --username=postgres --dbname=content-builder --set=ON_ERROR_STOP=1 --single-transaction --file=-
+} | docker compose run --rm --no-deps -T content-builder-schema \
+    psql -X -w --set=ON_ERROR_STOP=1 --single-transaction --file=-

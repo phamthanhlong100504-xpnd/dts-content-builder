@@ -28,5 +28,17 @@ services:
         max-file: "3"
     networks: [dts-network]
 
+  content-builder-schema:
+    image: postgres:16-alpine
+    profiles: ["schema"]
+    environment:
+      PGHOST: ${DB_HOST:-103.20.96.85}
+      PGPORT: ${DB_PORT:-5434}
+      PGDATABASE: ${DB_NAME:-content-builder}
+      PGUSER: ${DB_USERNAME:-postgres}
+      PGPASSWORD: ${DB_PASSWORD}
+      PGCONNECT_TIMEOUT: "8"
+    networks: [dts-network]
+
 networks:
   dts-network: { external: true }
