@@ -1,4 +1,5 @@
 /gradlew text eol=lf
+/tools/prepare-simulation-schema.sh text eol=lf
 *.bat text eol=crlf
 *.jar binary
 

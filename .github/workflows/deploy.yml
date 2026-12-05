@@ -71,6 +71,8 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq sshpass
           sshpass -e ssh -o StrictHostKeyChecking=no "${VPS_USER}@${VPS_HOST}" "mkdir -p '${DEPLOY_DIR}'"
           sshpass -e scp -o StrictHostKeyChecking=no docker-compose.prod.yml "${VPS_USER}@${VPS_HOST}:${DEPLOY_DIR}/docker-compose.yml"
+          sshpass -e scp -o StrictHostKeyChecking=no tools/prepare-simulation-schema.sh \
+            src/main/resources/db/migration/V23__simulation_display_names.sql "${VPS_USER}@${VPS_HOST}:${DEPLOY_DIR}/"
           {
             printf 'export DEPLOY_DIR=%q CI_DB_PASSWORD=%q CI_JWT_ACCESS_SECRET=%q GHCR_TOKEN=%q GHCR_ACTOR=%q\n' \
               "$DEPLOY_DIR" "$CI_DB_PASSWORD" "$CI_JWT_ACCESS_SECRET" "$GHCR_TOKEN" "$GHCR_ACTOR"
@@ -116,6 +118,7 @@ jobs:
             docker network create dts-network || true
             printf '%s\n' "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_ACTOR" --password-stdin
             docker compose pull
+            bash ./prepare-simulation-schema.sh ./V23__simulation_display_names.sql
             docker compose up -d --force-recreate content-builder
             docker logout ghcr.io || true
             docker logs content-builder --tail 40 || true
