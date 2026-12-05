@@ -30,14 +30,18 @@ public class SimulationAdminReadController {
     public ResponseEntity<Renamed> renameScenario(@PathVariable UUID id, @RequestBody RenameRequest request) {
         return ok(service.renameScenario(id, request));
     }
+    @PatchMapping("/scenarios/{id}")
+    public ResponseEntity<ScenarioItem> editScenario(@PathVariable UUID id, @RequestBody EditScenarioRequest request) {
+        return ok(service.editScenario(id, request));
+    }
     @PatchMapping("/chapters/{id}/name")
     public ResponseEntity<Renamed> renameChapter(@PathVariable int id, @RequestBody RenameRequest request) {
         return ok(service.renameChapter(id, request));
     }
     @GetMapping("/exam-sets") public ResponseEntity<Page<PresetItem>> examSets(
-        @RequestParam(required=false) String bankVersion,@RequestParam(required=false) String status,
+        @RequestParam(required=false) String bankVersion,@RequestParam(required=false) String status,@RequestParam(required=false) String query,
         @RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="20") int size){
-        return ok(service.examSets(bankVersion,status,page,size));
+        return ok(service.examSets(bankVersion,status,query,page,size));
     }
     @GetMapping("/exam-sets/{id}") public ResponseEntity<PresetItem> examSet(@PathVariable UUID id){return ok(service.examSet(id));}
 }

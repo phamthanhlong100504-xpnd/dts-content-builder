@@ -38,18 +38,30 @@ public class SimulationBankRepository {
         }, bankVersion, bankVersion);
     }
     public void renameScenario(String bankVersion, UUID scenarioId, String name) {
-        updateCurrent(bankVersion, () -> jdbc.update("""
+        updateCurrent(bankVersion, () -> writeScenarioName(bankVersion, scenarioId, name));
+    }
+    public void renameChapter(String bankVersion, int chapterId, String name) {
+        updateCurrent(bankVersion, () -> writeChapterName(bankVersion, chapterId, name));
+    }
+    public void editNames(String bankVersion, UUID scenarioId, int chapterId, String scenarioName, String chapterName) {
+        updateCurrent(bankVersion, () -> {
+            if (scenarioName != null) writeScenarioName(bankVersion, scenarioId, scenarioName);
+            if (chapterName != null) writeChapterName(bankVersion, chapterId, chapterName);
+        });
+    }
+    private void writeScenarioName(String bankVersion, UUID scenarioId, String name) {
+        jdbc.update("""
                 INSERT INTO simulation_scenario_display_names (bank_version, scenario_id, display_name)
                 VALUES (?, ?, ?)
                 ON CONFLICT (bank_version, scenario_id) DO UPDATE SET display_name = EXCLUDED.display_name
-                """, bankVersion, scenarioId, name));
+                """, bankVersion, scenarioId, name);
     }
-    public void renameChapter(String bankVersion, int chapterId, String name) {
-        updateCurrent(bankVersion, () -> jdbc.update("""
+    private void writeChapterName(String bankVersion, int chapterId, String name) {
+        jdbc.update("""
                 INSERT INTO simulation_chapter_display_names (bank_version, chapter_id, display_name)
                 VALUES (?, ?, ?)
                 ON CONFLICT (bank_version, chapter_id) DO UPDATE SET display_name = EXCLUDED.display_name
-                """, bankVersion, chapterId, name));
+                """, bankVersion, chapterId, name);
     }
     private void updateCurrent(String bankVersion, Runnable update) {
         locked(() -> {

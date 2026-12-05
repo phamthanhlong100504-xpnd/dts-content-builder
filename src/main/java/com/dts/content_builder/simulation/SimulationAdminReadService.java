@@ -14,13 +14,15 @@ import static com.dts.content_builder.simulation.SimulationPresetModel.*;
 public class SimulationAdminReadService {
     public record RenameRequest(String name, String bankVersion) {}
     public record Renamed(String name) {}
+    public record EditScenarioRequest(String bankVersion, String scenarioName, String chapterName) {}
     public record ScenarioItem(UUID scenarioId,int sourceScenarioId,int scenarioNumber,int chapterId,String chapterName,
             String title,int durationMs,UUID videoMediaId,UUID thumbnailMediaId,String hazardSign,
             String recognitionTip,Timeline scoringTimeline,String bankVersion,String scoringVersion,
             String mediaStatus,String status) {}
     public record PresetItem(UUID presetSetId,UUID presetVersionId,String code,String title,
             String bankVersion,Integer versionNumber,int displayOrder,int totalScenarios,int maxTotalScore,
-            int passingScore,String status,boolean current,List<UUID> orderedScenarioIds) {}
+            int passingScore,String status,boolean current,List<UUID> orderedScenarioIds,
+            List<Integer> chapterQuota,String editHash) {}
     private final SimulationBankRepository banks;
     private final SimulationPresetRepository presets;
     public SimulationAdminReadService(SimulationBankRepository banks,SimulationPresetRepository presets){
@@ -69,12 +71,27 @@ public class SimulationAdminReadService {
         }
         return snapshot;
     }
-    private static String displayName(String input) {
+    static String displayName(String input) {
         String name = input == null ? "" : input.strip();
         if (name.isBlank() || name.length() > 200 || name.chars().anyMatch(Character::isISOControl)) {
             throw SimulationBankException.invalid("Tên hiển thị phải có từ 1 đến 200 ký tự và nằm trên một dòng.");
         }
         return name;
+    }
+    public ScenarioItem editScenario(UUID id, EditScenarioRequest request) {
+        SimulationAdminAccess.require("simulation-scenarios", "update");
+        if (request == null || request.bankVersion() == null || request.bankVersion().isBlank()
+                || (request.scenarioName() == null && request.chapterName() == null)) {
+            throw SimulationBankException.invalid("Thiếu thông tin cần chỉnh sửa.");
+        }
+        var snapshot = writableSnapshot(new RenameRequest(null, request.bankVersion()));
+        var scenario = snapshot.scenarios().stream().filter(s -> s.scenarioId().equals(id)).findFirst()
+                .orElseThrow(() -> new SimulationBankException(404, "SIM-404", "Không tìm thấy tình huống."));
+        String name = request.scenarioName() == null ? null : displayName(request.scenarioName());
+        String chapterName = request.chapterName() == null ? null : displayName(request.chapterName());
+        banks.editNames(snapshot.bankVersion(), id, scenario.chapterId(), name, chapterName);
+        var names = banks.displayNames(snapshot.bankVersion());
+        return item(scenario, snapshot, "PUBLISHED", chapterNames(snapshot, names), names.scenarios().getOrDefault(id, scenario.title()));
     }
     private static void page(int page,int size){
         if(page<0 || size<1 || size>100)throw SimulationBankException.invalid("page >= 0 and size between 1 and 100 required");
@@ -116,27 +133,24 @@ public class SimulationAdminReadService {
         return snapshot.chapters().stream().collect(Collectors.toMap(Chapter::chapterId,
                 c -> names.chapters().getOrDefault(c.chapterId(), c.name())));
     }
-    public Page<PresetItem> examSets(String bankVersion,String status,int page,int size){
+    public Page<PresetItem> examSets(String bankVersion,String status,String query,int page,int size){
         SimulationAdminAccess.require("simulation-exam-sets","read");page(page,size);
         if(status!=null && !Set.of("DRAFT","PUBLISHED","ARCHIVED").contains(status))
             throw SimulationBankException.invalid("Invalid preset status");
-        List<Version> versions=presets.list();
-        var filtered=versions.stream().filter(s->bankVersion==null || bankVersion.equals(s.snapshot().bankVersion()))
-            .filter(s->status==null || status.equals(s.status()))
-            .sorted(Comparator.comparingInt((Version v)->v.snapshot().displayOrder()).thenComparing(Version::createdAt,Comparator.reverseOrder()))
-            .map(SimulationAdminReadService::presetItem).toList();
-        int from=(int)Math.min((long)page*size,filtered.size()),to=Math.min(from+size,filtered.size());
-        return new PageImpl<>(filtered.subList(from,to),PageRequest.of(page,size),filtered.size());
+        String search = query == null ? "" : query.strip();
+        if (search.length() > 200) throw SimulationBankException.invalid("Từ khóa tối đa 200 ký tự.");
+        return presets.search(bankVersion, status, search, PageRequest.of(page, size)).map(SimulationAdminReadService::presetItem);
     }
     public PresetItem examSet(UUID id){
         SimulationAdminAccess.require("simulation-exam-sets","read");
         return presets.find(id).map(SimulationAdminReadService::presetItem)
             .orElseThrow(()->new SimulationBankException(404,"SIM-404","Preset version does not exist"));
     }
-    private static PresetItem presetItem(Version version){
+    static PresetItem presetItem(Version version){
         PresetSnapshot snapshot=version.snapshot();
         return new PresetItem(version.presetSetId(),version.presetVersionId(),snapshot.code(),snapshot.title(),
-            snapshot.bankVersion(),null,snapshot.displayOrder(),snapshot.totalScenarios(),snapshot.maxTotalScore(),
-            snapshot.passingScore(),version.status(),version.current(),snapshot.scenarios().stream().map(Scenario::scenarioId).toList());
+            snapshot.bankVersion(),null,snapshot.displayOrder(),snapshot.scenarios().size(),snapshot.maxTotalScore(),
+            snapshot.passingScore(),version.status(),version.current(),snapshot.scenarios().stream().map(Scenario::scenarioId).toList(),
+            SimulationPresetService.effectiveQuota(snapshot),version.manifestSha256());
     }
 }
