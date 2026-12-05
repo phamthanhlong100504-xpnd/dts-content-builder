@@ -2,6 +2,10 @@ package com.dts.content_builder.simulation;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
@@ -62,6 +66,55 @@ class SimulationBankPostgresTest {
     @Test void incompletePublicationKeepsPreviousCurrentBank()throws Exception {
         var d=database(false);var one=snapshot("one");var two=snapshot("two");d.repository().insert(one,actor);d.repository().publish(one,actor);d.repository().insert(two,actor);d.jdbc().update("DELETE FROM simulation_scenarios WHERE bank_version='two' AND scenario_number=1");
         assertThrows(DataAccessException.class,() -> d.repository().publish(two,actor));assertEquals("one",d.repository().current().orElseThrow().snapshot().bankVersion());assertEquals("DRAFT",d.repository().find("two").orElseThrow().status());
+    }
+    @Test void editsPresentationWithoutChangingPublishedScoringData() throws Exception {
+        var database = database(false);
+        try (var sql = getClass().getResourceAsStream("/db/migration/V23__simulation_display_names.sql")) {
+            database.jdbc().execute(new String(Objects.requireNonNull(sql).readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+        }
+        var repository = database.repository();
+        var snapshot = snapshot("renames");
+        var original = snapshot.scenarios().getFirst();
+        repository.insert(snapshot, actor);
+        repository.publish(snapshot, actor);
+        var service = new SimulationAdminReadService(repository, null);
+        var request = new SimulationAdminReadService.RenameRequest("  Người sang đường  ", snapshot.bankVersion());
+        try {
+            authenticate("PERM_simulation-scenarios:read");
+            assertThrows(AccessDeniedException.class, () -> service.renameScenario(original.scenarioId(), request));
+            assertThrows(AccessDeniedException.class, () -> service.renameChapter(original.chapterId(), request));
+            authenticate("PERM_simulation-scenarios:read", "PERM_simulation-scenarios:update");
+            assertEquals(400, assertThrows(SimulationBankException.class, () -> service.renameChapter(
+                    original.chapterId(), new SimulationAdminReadService.RenameRequest(" ", null))).status());
+            assertEquals("Người sang đường", service.renameScenario(original.scenarioId(), request).name());
+            service.renameChapter(original.chapterId(), new SimulationAdminReadService.RenameRequest("Tên chương mới", null));
+            var item = service.scenarios(null, original.chapterId(), "Người sang đường", null, 0, 20).getContent().getFirst();
+            assertEquals(original.scenarioId(), item.scenarioId());
+            assertEquals("Tên chương mới", item.chapterName());
+            assertEquals(original.durationMs(), item.durationMs());
+            assertEquals(original.scoringTimeline(), item.scoringTimeline());
+            assertEquals("Tên chương mới", service.chapters(null).getFirst().name());
+            assertEquals(snapshot, repository.current().orElseThrow().snapshot());
+            var published = new SimulationBankService(null, repository, null).publishedWithDisplayNames(null);
+            assertEquals(snapshot, published.snapshot());
+            assertEquals("Người sang đường", published.displayNames().scenarios().get(original.scenarioId()));
+            var successor = snapshot("successor");
+            repository.insert(successor, actor);
+            repository.publish(successor, actor);
+            assertEquals(409, assertThrows(SimulationBankException.class,
+                    () -> service.renameScenario(original.scenarioId(), request)).status());
+            assertEquals("Người sang đường", service.scenario(original.scenarioId(), snapshot.bankVersion()).title());
+            assertEquals(original.title(), service.scenario(original.scenarioId(), null).title());
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+    }
+    private void authenticate(String... permissions) {
+        var authorities = new ArrayList<SimpleGrantedAuthority>();
+        authorities.add(new SimpleGrantedAuthority("ROLE_ADMIN"));
+        for (String permission : permissions) authorities.add(new SimpleGrantedAuthority(permission));
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(actor.toString(), "", authorities));
     }
     @Test void concurrentPublicationHasOneCompleteCurrentBank()throws Exception {
         var d=database(false);var one=snapshot("one");var two=snapshot("two");d.repository().insert(one,actor);d.repository().insert(two,actor);var pool=Executors.newFixedThreadPool(2);var go=new CountDownLatch(1);

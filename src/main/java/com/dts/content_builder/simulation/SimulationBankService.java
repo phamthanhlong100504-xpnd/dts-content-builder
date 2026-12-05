@@ -44,4 +44,9 @@ public class SimulationBankService {
         Bank bank = version == null ? repository.current().orElseThrow(() -> new SimulationBankException(404,"SIM-404","No published simulation bank")) : find(version);
         if (!bank.status().equals("PUBLISHED")) throw new SimulationBankException(404,"SIM-404","Published bank not found"); return bank;
     }
+    PublishedBank publishedWithDisplayNames(String version) {
+        var bank = published(version);
+        return new PublishedBank(bank.snapshot(), bank.status(), bank.current(), bank.createdBy(), bank.createdAt(),
+                bank.publishedBy(), bank.publishedAt(), repository.displayNames(bank.snapshot().bankVersion()));
+    }
 }

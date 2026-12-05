@@ -42,8 +42,12 @@ class SimulationBankApiSecurityTest {
     }
     @Test void dedicatedServiceHeaderReachesPublishedSource()throws Exception {
         String jwt=new SimulationSourceAccessTest().serviceToken("dts:content-builder:simulation-source:v1",java.util.Map.of());
-        mvc.perform(get("/api/v1/content-builder/internal/simulation-banks/current").header(SimulationSourceAccess.HEADER_NAME,jwt)).andExpect(status().isOk());
-        verify(service).published(null);
+        when(service.publishedWithDisplayNames(null)).thenReturn(new SimulationBankModel.PublishedBank(
+                null, "PUBLISHED", true, null, null, null, null,
+                new SimulationBankModel.DisplayNames(java.util.Map.of(1, "Chương mới"), java.util.Map.of())));
+        mvc.perform(get("/api/v1/content-builder/internal/simulation-banks/current").header(SimulationSourceAccess.HEADER_NAME,jwt))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.displayNames.chapters['1']").value("Chương mới"));
+        verify(service).publishedWithDisplayNames(null);
     }
     @Test void malformedImportIs400WithoutCallingService()throws Exception {
         mvc.perform(post("/api/v1/content-builder/simulation-banks/imports").header("Authorization","Bearer "+token("ROLE_ADMIN","simulation-scenarios:create")).contentType("application/json").content("{"))

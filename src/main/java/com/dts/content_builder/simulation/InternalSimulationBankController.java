@@ -8,10 +8,10 @@ import static com.dts.content_builder.simulation.SimulationBankModel.*;
 public class InternalSimulationBankController {
     private final SimulationBankService service; private final SimulationSourceAccess access;
     public InternalSimulationBankController(SimulationBankService service,SimulationSourceAccess access) { this.service = service; this.access = access; }
-    @GetMapping("/current") public ResponseEntity<Bank> current(@RequestHeader(value=SimulationSourceAccess.HEADER_NAME,required=false) String token) {
-        access.requireAccess(token); return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(service.published(null));
+    @GetMapping("/current") public ResponseEntity<PublishedBank> current(@RequestHeader(value=SimulationSourceAccess.HEADER_NAME,required=false) String token) {
+        access.requireAccess(token); return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(service.publishedWithDisplayNames(null));
     }
-    @GetMapping("/{bankVersion}") public ResponseEntity<Bank> version(@PathVariable String bankVersion,@RequestHeader(value=SimulationSourceAccess.HEADER_NAME,required=false) String token) {
-        access.requireAccess(token); return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(service.published(bankVersion));
+    @GetMapping("/{bankVersion}") public ResponseEntity<PublishedBank> version(@PathVariable String bankVersion,@RequestHeader(value=SimulationSourceAccess.HEADER_NAME,required=false) String token) {
+        access.requireAccess(token); return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(service.publishedWithDisplayNames(bankVersion));
     }
 }

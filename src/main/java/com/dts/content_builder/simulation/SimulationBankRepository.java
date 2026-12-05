@@ -18,6 +18,48 @@ public class SimulationBankRepository {
     public List<Bank> list() { return jdbc.query("SELECT * FROM simulation_banks ORDER BY created_at DESC,bank_version LIMIT 100",this::row); }
     public Optional<Bank> find(String version) { return jdbc.query("SELECT * FROM simulation_banks WHERE bank_version=?",this::row,version).stream().findFirst(); }
     public Optional<Bank> current() { return jdbc.query("SELECT * FROM simulation_banks WHERE is_current AND status='PUBLISHED'",this::row).stream().findFirst(); }
+    public DisplayNames displayNames(String bankVersion) {
+        return jdbc.query("""
+                SELECT chapter_id, NULL::uuid AS scenario_id, display_name
+                FROM simulation_chapter_display_names WHERE bank_version = ?
+                UNION ALL
+                SELECT NULL::integer, scenario_id, display_name
+                FROM simulation_scenario_display_names WHERE bank_version = ?
+                """, rs -> {
+            Map<Integer, String> chapters = new HashMap<>();
+            Map<UUID, String> scenarios = new HashMap<>();
+            while (rs.next()) {
+                String name = rs.getString("display_name");
+                UUID scenario = rs.getObject("scenario_id", UUID.class);
+                if (scenario == null) chapters.put(rs.getInt("chapter_id"), name);
+                else scenarios.put(scenario, name);
+            }
+            return new DisplayNames(Map.copyOf(chapters), Map.copyOf(scenarios));
+        }, bankVersion, bankVersion);
+    }
+    public void renameScenario(String bankVersion, UUID scenarioId, String name) {
+        updateCurrent(bankVersion, () -> jdbc.update("""
+                INSERT INTO simulation_scenario_display_names (bank_version, scenario_id, display_name)
+                VALUES (?, ?, ?)
+                ON CONFLICT (bank_version, scenario_id) DO UPDATE SET display_name = EXCLUDED.display_name
+                """, bankVersion, scenarioId, name));
+    }
+    public void renameChapter(String bankVersion, int chapterId, String name) {
+        updateCurrent(bankVersion, () -> jdbc.update("""
+                INSERT INTO simulation_chapter_display_names (bank_version, chapter_id, display_name)
+                VALUES (?, ?, ?)
+                ON CONFLICT (bank_version, chapter_id) DO UPDATE SET display_name = EXCLUDED.display_name
+                """, bankVersion, chapterId, name));
+    }
+    private void updateCurrent(String bankVersion, Runnable update) {
+        locked(() -> {
+            if (current().filter(bank -> bankVersion.equals(bank.snapshot().bankVersion())).isEmpty()) {
+                throw SimulationBankException.conflict("Ngân hàng đang dùng đã thay đổi. Hãy tải lại trang.");
+            }
+            update.run();
+            return null;
+        });
+    }
     private Bank row(ResultSet rs,int index) throws SQLException {
         try {
             var published = rs.getTimestamp("published_at");

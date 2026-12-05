@@ -2,6 +2,7 @@ package com.dts.content_builder.simulation;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /** Admin/service content only. Practice controls when learners receive hints and scoring analysis. */
@@ -24,4 +25,7 @@ public final class SimulationBankModel {
                            List<Chapter> chapters, List<Scenario> scenarios) { }
     public record Bank(Snapshot snapshot, String status, boolean current, UUID createdBy, Instant createdAt,
                        UUID publishedBy, Instant publishedAt) { }
+    public record DisplayNames(Map<Integer, String> chapters, Map<UUID, String> scenarios) { }
+    public record PublishedBank(Snapshot snapshot, String status, boolean current, UUID createdBy, Instant createdAt,
+                                UUID publishedBy, Instant publishedAt, DisplayNames displayNames) { }
 }
