@@ -22,7 +22,7 @@ class SimulationManagedPresetPostgresTest {
 
     @Test void managedEditsPreservePublishedDataAndCheckMediaBeforeSwitchingVersions() throws Exception {
         var db = PresetTestDatabase.create(postgres, false);
-        db.flyway("23").migrate();
+        db.flyway("24").migrate();
         var bank = db.publishBank("bank-one");
         var imported = db.repository().insert(CATALOG.snapshots(bank), ACTOR);
         for (var item : imported) db.repository().publish(item.presetVersionId(), item.snapshot(), ACTOR);
@@ -75,7 +75,15 @@ class SimulationManagedPresetPostgresTest {
             service.publishDraft(revision.presetVersionId(), request(revision), "Bearer fixture");
             assertEquals("ARCHIVED", db.repository().find(published.presetVersionId()).orElseThrow().status());
             assertEquals(16, service.published().items().size());
-            var stale = service.createDraft(edit(null, quota, ids));
+            assertEquals(409, assertThrows(SimulationPresetException.class,
+                    () -> service.createDraft(edit(null, quota, ids))).status());
+            var draftToDelete = service.createDraft(new SimulationPresetService.DraftEdit("bank-one", null, "Bản nháp xóa", quota, ids));
+            assertEquals(409, assertThrows(SimulationPresetException.class,
+                    () -> service.saveDraft(draftToDelete.presetVersionId(),
+                            new SimulationPresetService.DraftEdit("bank-one", draftToDelete.manifestSha256(), "  đề kiểm thử ", quota, ids))).status());
+            service.deleteDraft(draftToDelete.presetVersionId());
+            assertTrue(db.repository().find(draftToDelete.presetVersionId()).isEmpty());
+            var stale = service.createDraft(new SimulationPresetService.DraftEdit("bank-one", null, "Đề kiểm thử 2", quota, ids));
             db.publishBank("bank-two");
             assertEquals(409, assertThrows(SimulationPresetException.class,
                     () -> service.publishDraft(stale.presetVersionId(), request(stale), "Bearer fixture")).status());

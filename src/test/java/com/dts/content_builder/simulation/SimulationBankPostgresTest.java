@@ -72,6 +72,11 @@ class SimulationBankPostgresTest {
         try (var sql = getClass().getResourceAsStream("/db/migration/V23__simulation_display_names.sql")) {
             database.jdbc().execute(new String(Objects.requireNonNull(sql).readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
         }
+        try (var sql = getClass().getResourceAsStream("/db/migration/V24__inline_simulation_display_names.sql")) {
+            database.jdbc().execute(new String(Objects.requireNonNull(sql).readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+        }
+        assertNull(database.jdbc().queryForObject("SELECT to_regclass('public.simulation_chapter_display_names')", String.class));
+        assertNull(database.jdbc().queryForObject("SELECT to_regclass('public.simulation_scenario_display_names')", String.class));
         var repository = database.repository();
         var snapshot = snapshot("renames");
         var original = snapshot.scenarios().getFirst();

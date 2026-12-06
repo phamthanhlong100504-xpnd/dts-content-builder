@@ -270,4 +270,31 @@ class PerQuestionVersioningAndKafkaSyncTest {
         assertEquals(1, versions.size());
         assertEquals("dts-2026-600-v1", versions.getFirst().bankVersion());
     }
+
+    @Test
+    void archivedQuestionCannotBeUpdatedPublishedOrSyncedToPractice() {
+        UUID id = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        PracticeSyncNotifier notifier = mock(PracticeSyncNotifier.class);
+        questionService.setPracticeSyncNotifier(notifier);
+        QuestionEntity archived = QuestionEntity.builder()
+                .id(id)
+                .type(QuestionType.SINGLE_CHOICE)
+                .content("Câu đã lưu trữ")
+                .status(QuestionStatus.ARCHIVED)
+                .createdBy(userId)
+                .build();
+        when(questionRepository.findByIdAndDeletedAtIsNull(id)).thenReturn(Optional.of(archived));
+
+        assertThrows(com.dts.content_builder.application.exception.BusinessValidationException.class,
+                () -> questionService.publishQuestion(id, userId));
+        var updateReq = new com.dts.content_builder.api.form.UpdateQuestionRequest();
+        updateReq.setType(QuestionType.SINGLE_CHOICE);
+        updateReq.setContent("Cập nhật");
+        updateReq.setStatus(QuestionStatus.DRAFT);
+        assertThrows(com.dts.content_builder.application.exception.BusinessValidationException.class,
+                () -> questionService.updateQuestion(id, updateReq, userId));
+
+        verifyNoInteractions(kafkaTemplate, notifier);
+    }
 }

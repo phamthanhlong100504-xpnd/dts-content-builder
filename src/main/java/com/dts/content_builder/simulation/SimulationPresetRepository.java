@@ -51,7 +51,9 @@ public class SimulationPresetRepository {
         return locked(() -> {
             currentBank(bank);
             int number = jdbc.queryForObject("SELECT GREATEST(COALESCE(MAX(source_set_id), 0), 15) + 1 FROM simulation_presets", Integer.class);
-            return insertDraft(UUID.randomUUID(), snapshot.apply(number), actor);
+            var candidate = snapshot.apply(number);
+            assertUniqueTitle(bank, candidate.title(), null);
+            return insertDraft(UUID.randomUUID(), candidate, actor);
         });
     }
 
@@ -80,12 +82,47 @@ public class SimulationPresetRepository {
                 throw SimulationPresetException.conflict("Bản nháp đã thay đổi. Tải lại trước khi lưu.");
             }
             var next = edit.apply(old.snapshot());
+            assertUniqueTitle(bank, next.title(), old.presetSetId());
             jdbc.update("""
                 UPDATE simulation_presets SET source_sha256=?, manifest_sha256=?, title=?, snapshot=?::jsonb
                 WHERE preset_version_id=?
                 """, next.sourceSha256(), SimulationPresetCatalog.hash(next), next.title(), json(next), id);
             return find(id).orElseThrow();
         });
+    }
+
+    public void deleteDraft(UUID id) {
+        locked(() -> {
+            var old = find(id).orElseThrow(SimulationPresetException::missing);
+            if (!"DRAFT".equals(old.status()) || old.current()) {
+                throw SimulationPresetException.conflict("Chỉ có thể xóa đề thi mô phỏng ở trạng thái Bản nháp.");
+            }
+            int removed = jdbc.update(
+                    "DELETE FROM simulation_presets WHERE preset_version_id = ? AND status = 'DRAFT' AND NOT is_current",
+                    id
+            );
+            if (removed == 0) {
+                throw SimulationPresetException.conflict("Chỉ có thể xóa đề thi mô phỏng ở trạng thái Bản nháp.");
+            }
+            return null;
+        });
+    }
+
+    private void assertUniqueTitle(String bankVersion, String title, UUID excludePresetSetId) {
+        if (title == null || title.isBlank()) {
+            return;
+        }
+        Long duplicateCount = jdbc.queryForObject("""
+                SELECT COUNT(*)
+                FROM simulation_presets
+                WHERE bank_version = ?
+                  AND status IN ('DRAFT', 'PUBLISHED')
+                  AND (CAST(? AS uuid) IS NULL OR preset_set_id <> ?)
+                  AND lower(btrim(title)) = lower(btrim(?))
+                """, Long.class, bankVersion, excludePresetSetId, excludePresetSetId, title);
+        if (duplicateCount != null && duplicateCount > 0L) {
+            throw SimulationPresetException.conflict("Tên đề thi mô phỏng đã tồn tại. Vui lòng chọn tên khác.");
+        }
     }
 
     private Version insertDraft(UUID set, PresetSnapshot snapshot, UUID actor) {

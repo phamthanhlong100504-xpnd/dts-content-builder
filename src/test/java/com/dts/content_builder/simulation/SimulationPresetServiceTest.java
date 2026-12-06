@@ -34,4 +34,18 @@ class SimulationPresetServiceTest {
     @Test void learnerWithManagementPermissionStillCannotImport(){login("ROLE_STUDENT","create");assertThrows(AccessDeniedException.class,()->service.importSource(request(),"Bearer fixture"));verifyNoInteractions(media,presets,banks);}
     @Test void wrongAdminActionCannotManagePreset(){login("ROLE_ADMIN","read");assertThrows(AccessDeniedException.class,()->service.importSource(request(),"Bearer fixture"));assertThrows(AccessDeniedException.class,()->service.archive(UUID.randomUUID()));verifyNoInteractions(media,presets,banks);}
     @Test void internalReaderRejectsArchiveAndListsOnlyPublishedRepositoryProjection(){var v=version(CATALOG.snapshots(bank).get(0),"ARCHIVED");when(presets.find(v.presetVersionId())).thenReturn(Optional.of(v));assertEquals(404,assertThrows(SimulationPresetException.class,()->service.published(v.presetVersionId())).status());when(presets.current(bank.snapshot().bankVersion())).thenReturn(List.of());assertTrue(service.published().items().isEmpty());verifyNoInteractions(media);}
+    @Test void deleteDraftRequiresUpdateCapabilityAndDelegatesToRepository(){
+        UUID draftId = UUID.randomUUID();
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
+                ACTOR.toString(), null, List.of(
+                        new SimpleGrantedAuthority("ROLE_ADMIN"),
+                        new SimpleGrantedAuthority("PERM_simulation-exam-sets:read"))));
+        assertThrows(AccessDeniedException.class, () -> service.deleteDraft(draftId));
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
+                ACTOR.toString(), null, List.of(
+                        new SimpleGrantedAuthority("ROLE_ADMIN"),
+                        new SimpleGrantedAuthority("PERM_simulation-exam-sets:update"))));
+        service.deleteDraft(draftId);
+        verify(presets).deleteDraft(draftId);
+    }
 }

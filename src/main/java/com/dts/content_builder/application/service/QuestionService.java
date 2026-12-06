@@ -157,6 +157,10 @@ public class QuestionService {
 
         QuestionStatus previousStatus = question.getStatus();
 
+        if (previousStatus == QuestionStatus.ARCHIVED) {
+            throw new BusinessValidationException("Câu hỏi đã lưu trữ (ARCHIVED) là bản chỉ xem, không thể chỉnh sửa.");
+        }
+
         if (previousStatus == QuestionStatus.PUBLISHED) {
             if (request.getStatus() != QuestionStatus.ARCHIVED && request.getStatus() != QuestionStatus.HIDDEN) {
                 throw new BusinessValidationException("Cannot update a PUBLISHED question. Transition it to ARCHIVED or HIDDEN first.");
@@ -176,7 +180,10 @@ public class QuestionService {
 
         if (request.getStatus() == QuestionStatus.PUBLISHED && previousStatus != QuestionStatus.PUBLISHED) {
             allowEditorialPublish();
-            List<QuestionOptionEntity> options = questionOptionRepository.findByQuestionIdAndDeletedAtIsNullOrderBySortOrderAscCreatedAtAsc(id);
+            if (question.getStatus() == QuestionStatus.ARCHIVED) {
+            throw new BusinessValidationException("Câu hỏi đã lưu trữ (ARCHIVED) không thể công bố lại hoặc đồng bộ sang Practice.");
+        }
+        List<QuestionOptionEntity> options = questionOptionRepository.findByQuestionIdAndDeletedAtIsNullOrderBySortOrderAscCreatedAtAsc(id);
             validatePublishableOptions(request.getType(), options);
             List<QuestionOptionEntity> optionsToPublish = options.stream()
                     .filter(opt -> opt.getStatus() != QuestionStatus.PUBLISHED)
@@ -329,6 +336,9 @@ public class QuestionService {
         }
         if (question.getType() == QuestionType.SIMULATION) {
             throw new BusinessValidationException("Không thể xuất bản câu hỏi mô phỏng qua luồng lý thuyết.");
+        }
+        if (question.getStatus() == QuestionStatus.ARCHIVED) {
+            throw new BusinessValidationException("Câu hỏi đã lưu trữ (ARCHIVED) không thể công bố lại hoặc đồng bộ sang Practice.");
         }
         List<QuestionOptionEntity> options = questionOptionRepository.findByQuestionIdAndDeletedAtIsNullOrderBySortOrderAscCreatedAtAsc(id);
         if (question.getStatus() == QuestionStatus.PUBLISHED) {

@@ -43,6 +43,14 @@ public class SimulationPresetService {
                 old -> draft(current, old.sourceSetId(), old.code(), managed(old) ? old.sourceSha256() : newDraftSource(), edit));
     }
 
+    public void deleteDraft(UUID id) {
+        SimulationAdminAccess.require("simulation-exam-sets", "update");
+        if (id == null) {
+            throw SimulationPresetException.invalid("Thiếu mã phiên bản đề thi cần xóa.");
+        }
+        presets.deleteDraft(id);
+    }
+
     public Version publishDraft(UUID id, PublishRequest request, String bearer) {
         UUID actor = SimulationAdminAccess.require("simulation-exam-sets", "publish");
         String expected = request == null ? null : request.expectedHash();

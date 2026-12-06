@@ -37,6 +37,12 @@ public class SimulationAdminPresetController {
         return response(service.publishDraft(id, request, bearer));
     }
 
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteDraft(@PathVariable UUID id) {
+        service.deleteDraft(id);
+        return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
+    }
+
     private ResponseEntity<PresetItem> response(SimulationPresetModel.Version version) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(SimulationAdminReadService.presetItem(version));
     }

@@ -20,11 +20,11 @@ public class SimulationBankRepository {
     public Optional<Bank> current() { return jdbc.query("SELECT * FROM simulation_banks WHERE is_current AND status='PUBLISHED'",this::row).stream().findFirst(); }
     public DisplayNames displayNames(String bankVersion) {
         return jdbc.query("""
-                SELECT chapter_id, NULL::uuid AS scenario_id, display_name
-                FROM simulation_chapter_display_names WHERE bank_version = ?
+                SELECT chapter_id, NULL::uuid AS scenario_id, name AS display_name
+                FROM simulation_chapters WHERE bank_version = ? AND btrim(name) <> ''
                 UNION ALL
-                SELECT NULL::integer, scenario_id, display_name
-                FROM simulation_scenario_display_names WHERE bank_version = ?
+                SELECT NULL::integer, scenario_id, title AS display_name
+                FROM simulation_scenarios WHERE bank_version = ? AND title IS NOT NULL AND btrim(title) <> ''
                 """, rs -> {
             Map<Integer, String> chapters = new HashMap<>();
             Map<UUID, String> scenarios = new HashMap<>();
@@ -51,17 +51,17 @@ public class SimulationBankRepository {
     }
     private void writeScenarioName(String bankVersion, UUID scenarioId, String name) {
         jdbc.update("""
-                INSERT INTO simulation_scenario_display_names (bank_version, scenario_id, display_name)
-                VALUES (?, ?, ?)
-                ON CONFLICT (bank_version, scenario_id) DO UPDATE SET display_name = EXCLUDED.display_name
-                """, bankVersion, scenarioId, name);
+                UPDATE simulation_scenarios
+                SET title = ?
+                WHERE bank_version = ? AND scenario_id = ?
+                """, name, bankVersion, scenarioId);
     }
     private void writeChapterName(String bankVersion, int chapterId, String name) {
         jdbc.update("""
-                INSERT INTO simulation_chapter_display_names (bank_version, chapter_id, display_name)
-                VALUES (?, ?, ?)
-                ON CONFLICT (bank_version, chapter_id) DO UPDATE SET display_name = EXCLUDED.display_name
-                """, bankVersion, chapterId, name);
+                UPDATE simulation_chapters
+                SET name = ?
+                WHERE bank_version = ? AND chapter_id = ?
+                """, name, bankVersion, chapterId);
     }
     private void updateCurrent(String bankVersion, Runnable update) {
         locked(() -> {
