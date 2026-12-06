@@ -11,22 +11,25 @@ BEGIN
     -- Serialize child changes with concurrent publication of the same bank.
     PERFORM 1 FROM simulation_banks WHERE bank_version = v FOR UPDATE;
     IF EXISTS (SELECT 1 FROM simulation_banks WHERE bank_version = v AND status = 'PUBLISHED') THEN
-        IF TG_OP = 'UPDATE' AND TG_TABLE_NAME = 'simulation_chapters'
-           AND NEW.bank_version = OLD.bank_version
-           AND NEW.chapter_id = OLD.chapter_id
-           AND NEW.total_scenarios = OLD.total_scenarios
-           AND btrim(NEW.name) <> '' THEN
-            RETURN NEW;
-        END IF;
-        IF TG_OP = 'UPDATE' AND TG_TABLE_NAME = 'simulation_scenarios'
-           AND NEW.bank_version = OLD.bank_version
-           AND NEW.scenario_id = OLD.scenario_id
-           AND NEW.scenario_number = OLD.scenario_number
-           AND NEW.chapter_id = OLD.chapter_id
-           AND NEW.video_media_id = OLD.video_media_id
-           AND NEW.thumbnail_media_id = OLD.thumbnail_media_id
-           AND NEW.duration_ms = OLD.duration_ms THEN
-            RETURN NEW;
+        IF TG_OP = 'UPDATE' THEN
+            IF TG_TABLE_NAME = 'simulation_chapters' THEN
+                IF NEW.bank_version = OLD.bank_version
+                   AND NEW.chapter_id = OLD.chapter_id
+                   AND NEW.total_scenarios = OLD.total_scenarios
+                   AND btrim(NEW.name) <> '' THEN
+                    RETURN NEW;
+                END IF;
+            ELSIF TG_TABLE_NAME = 'simulation_scenarios' THEN
+                IF NEW.bank_version = OLD.bank_version
+                   AND NEW.scenario_id = OLD.scenario_id
+                   AND NEW.scenario_number = OLD.scenario_number
+                   AND NEW.chapter_id = OLD.chapter_id
+                   AND NEW.video_media_id = OLD.video_media_id
+                   AND NEW.thumbnail_media_id = OLD.thumbnail_media_id
+                   AND NEW.duration_ms = OLD.duration_ms THEN
+                    RETURN NEW;
+                END IF;
+            END IF;
         END IF;
         RAISE EXCEPTION 'Published simulation content is immutable';
     END IF;
