@@ -232,6 +232,15 @@ class PerQuestionVersioningAndKafkaSyncTest {
         assertEquals(6, resp.chaptersCreatedOrUpdated());
         assertEquals(ChapterStatus.ARCHIVED, oldCh.getStatus());
         assertEquals(QuestionStatus.ARCHIVED, oldQ.getStatus());
+        ArgumentCaptor<QuestionBlockEntity> blockCaptor = ArgumentCaptor.forClass(QuestionBlockEntity.class);
+        verify(blockRepository).save(blockCaptor.capture());
+        QuestionBlockEntity savedBlock = blockCaptor.getValue();
+        assertNotNull(savedBlock.getTitle());
+        assertFalse(savedBlock.getTitle().isBlank());
+        assertTrue(savedBlock.getTitle().length() <= 255);
+        assertNotNull(savedBlock.getMetadata());
+        assertNotNull(savedBlock.getCreatedAt());
+        assertNotNull(savedBlock.getUpdatedAt());
         verify(kafkaTemplate, atLeast(7)).send(eq("dts.content-builder.theory-sync.v1"), anyString(), anyString());
     }
 

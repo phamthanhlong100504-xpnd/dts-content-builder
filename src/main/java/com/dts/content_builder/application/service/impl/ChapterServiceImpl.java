@@ -35,6 +35,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -284,19 +285,31 @@ public class ChapterServiceImpl implements ChapterService {
         int sortOrder = request.getSortOrder() != null ? request.getSortOrder() : 
                 (int) questionBlockRepository.countByChapterIdAndDeletedAtIsNull(chapterId);
 
+        LocalDateTime now = LocalDateTime.now();
+        String normalizedTitle = request.getTitle() != null && !request.getTitle().isBlank()
+                ? request.getTitle().trim()
+                : (attachedQuestion != null && attachedQuestion.getContent() != null && !attachedQuestion.getContent().isBlank()
+                        ? attachedQuestion.getContent().trim()
+                        : "Câu hỏi");
+        if (normalizedTitle.length() > 255) {
+            normalizedTitle = normalizedTitle.substring(0, 255);
+        }
+
         QuestionBlockEntity blockEntity = QuestionBlockEntity.builder()
                 .id(UUID.randomUUID())
                 .chapterId(chapterId)
                 .parentId(request.getParentId())
                 .questionId(request.getQuestionId())
-                .title(request.getTitle())
+                .title(normalizedTitle)
                 .sortOrder(sortOrder)
                 .status(request.getStatus() != null ? request.getStatus() : (chapter.getStatus() == ChapterStatus.PUBLISHED ? ChapterStatus.PUBLISHED : ChapterStatus.DRAFT))
-                .metadata(request.getMetadata())
+                .metadata(request.getMetadata() != null ? request.getMetadata() : Map.of())
                 .build();
         
         blockEntity.setCreatedBy(userId);
-        blockEntity.setCreatedAt(java.time.LocalDateTime.now());
+        blockEntity.setCreatedAt(now);
+        blockEntity.setUpdatedBy(userId);
+        blockEntity.setUpdatedAt(now);
 
         blockEntity = questionBlockRepository.save(blockEntity);
         if (theoryContentKafkaPublisher != null

@@ -781,14 +781,23 @@ public class QuestionService {
                     revisedCount++;
                 } else {
                     int blockOrder = (int) questionBlockRepository.countByChapterIdAndDeletedAtIsNull(chapter.getId());
+                    Integer resolvedSourceId = (Integer) metadata.get("sourceQuestionId");
+                    LocalDateTime blockNow = LocalDateTime.now();
+                    Map<String, Object> blockMeta = new LinkedHashMap<>();
+                    blockMeta.put("bankVersion", bankVersion);
+                    blockMeta.put("sourceQuestionId", resolvedSourceId);
                     QuestionBlockEntity block = QuestionBlockEntity.builder()
                             .id(UUID.randomUUID())
                             .chapterId(chapter.getId())
                             .questionId(saved.getId())
+                            .title(resolveQuestionBlockTitle(saved.getContent(), resolvedSourceId))
                             .sortOrder(blockOrder)
                             .status(ChapterStatus.PUBLISHED)
+                            .metadata(blockMeta)
                             .createdBy(userId)
-                            .createdAt(LocalDateTime.now())
+                            .createdAt(blockNow)
+                            .updatedBy(userId)
+                            .updatedAt(blockNow)
                             .build();
                     questionBlockRepository.save(block);
                     createdCount++;
@@ -1075,18 +1084,32 @@ public class QuestionService {
                     continue;
                 }
                 int sortOrder = (int) questionBlockRepository.countByChapterIdAndDeletedAtIsNull(chapterId);
+                LocalDateTime blockNow = LocalDateTime.now();
+                Integer sourceId = metadata.get("sourceQuestionId") instanceof Number n ? n.intValue() : null;
                 QuestionBlockEntity created = QuestionBlockEntity.builder()
                         .id(UUID.randomUUID())
                         .chapterId(chapterId)
                         .questionId(newQuestionId)
+                        .title(resolveQuestionBlockTitle(null, sourceId))
                         .sortOrder(sortOrder)
                         .status(ChapterStatus.PUBLISHED)
+                        .metadata(Map.of())
                         .createdBy(userId)
-                        .createdAt(LocalDateTime.now())
+                        .createdAt(blockNow)
+                        .updatedBy(userId)
+                        .updatedAt(blockNow)
                         .build();
                 questionBlockRepository.save(created);
             }
         }
+    }
+
+    private static String resolveQuestionBlockTitle(String content, Integer sourceQuestionId) {
+        if (content != null && !content.isBlank()) {
+            String normalized = content.trim().replaceAll("\\s+", " ");
+            return normalized.length() > 255 ? normalized.substring(0, 252) + "..." : normalized;
+        }
+        return sourceQuestionId != null ? "Câu hỏi #" + sourceQuestionId : "Câu hỏi";
     }
 
     private static int resolveVersionNumber(Map<String, Object> metadata) {

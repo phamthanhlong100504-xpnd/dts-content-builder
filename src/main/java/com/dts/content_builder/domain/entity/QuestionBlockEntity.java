@@ -6,6 +6,8 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -68,4 +70,45 @@ public class QuestionBlockEntity {
 
     @Column(name = "deleted_at")
     private LocalDateTime deletedAt;
+
+    @PrePersist
+    void ensureNotNullDefaultsOnPersist() {
+        LocalDateTime now = LocalDateTime.now();
+        normalizeBlockTitle();
+        if (sortOrder == null || sortOrder < 0) {
+            sortOrder = 0;
+        }
+        if (status == null) {
+            status = ChapterStatus.DRAFT;
+        }
+        if (metadata == null) {
+            metadata = Map.of();
+        }
+        if (createdAt == null) {
+            createdAt = now;
+        }
+        if (updatedAt == null) {
+            updatedAt = now;
+        }
+    }
+
+    @PreUpdate
+    void ensureNotNullDefaultsOnUpdate() {
+        normalizeBlockTitle();
+        if (metadata == null) {
+            metadata = Map.of();
+        }
+        if (updatedAt == null) {
+            updatedAt = LocalDateTime.now();
+        }
+    }
+
+    private void normalizeBlockTitle() {
+        if (title == null || title.isBlank()) {
+            title = "Câu hỏi";
+            return;
+        }
+        String normalized = title.trim();
+        title = normalized.length() > 255 ? normalized.substring(0, 255) : normalized;
+    }
 }
