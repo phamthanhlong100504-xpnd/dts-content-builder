@@ -1,0 +1,1357 @@
+[
+  {
+    "sourceQuestionId": 1,
+    "chapterNumber": 1,
+    "content": "Phần của đường bộ được sử dụng cho phương tiện giao thông đường bộ đi lại là gì?",
+    "questionType": "SINGLE_CHOICE",
+    "options": [
+      {
+        "content": "Phần mặt đường và lề đường.",
+        "isCorrect": false,
+        "sortOrder": 1
+      },
+      {
+        "content": "Phần đường xe chạy.",
+        "isCorrect": true,
+        "sortOrder": 2
+      },
+      {
+        "content": "Phần đường xe cơ giới.",
+        "isCorrect": false,
+        "sortOrder": 3
+      }
+    ],
+    "explanation": "Phần đường xe chạy là phần của đường bộ được sử dụng cho phương tiện giao thông qua lại.",
+    "isCritical": false,
+    "applicableLicenses": [
+      "B",
+      "C1",
+      "C",
+      "D1",
+      "D2",
+      "D",
+      "BE",
+      "C1E",
+      "CE",
+      "D1E",
+      "D2E",
+      "DE",
+      "A1",
+      "A",
+      "B1"
+    ],
+    "criticalLicenses": []
+  },
+  {
+    "sourceQuestionId": 2,
+    "chapterNumber": 1,
+    "content": "Làn đường là gì?",
+    "questionType": "SINGLE_CHOICE",
+    "options": [
+      {
+        "content": "Là một phần của phần đường xe chạy được chia theo chiều dọc của đường, sử dụng cho xe chạy.",
+        "isCorrect": false,
+        "sortOrder": 1
+      },
+      {
+        "content": "Là một phần của phần đường xe chạy được chia theo chiều dọc của đường, có đủ chiều rộng cho xe chạy an toàn.",
+        "isCorrect": true,
+        "sortOrder": 2
+      },
+      {
+        "content": "Là đường cho xe ô tô chạy, dừng, đỗ an toàn.",
+        "isCorrect": false,
+        "sortOrder": 3
+      }
+    ],
+    "explanation": "Làn đường có bề rộng đủ cho xe chạy an toàn.",
+    "isCritical": false,
+    "applicableLicenses": [
+      "B",
+      "C1",
+      "C",
+      "D1",
+      "D2",
+      "D",
+      "BE",
+      "C1E",
+      "CE",
+      "D1E",
+      "D2E",
+      "DE",
+      "A1",
+      "A",
+      "B1"
+    ],
+    "criticalLicenses": []
+  },
+  {
+    "sourceQuestionId": 3,
+    "chapterNumber": 1,
+    "content": "Khổ giới hạn của đường bộ được hiểu như thế nào là đúng?",
+    "questionType": "SINGLE_CHOICE",
+    "options": [
+      {
+        "content": "Khổ giới hạn của đường bộ là khoảng trống có kích thước giới hạn về chiều rộng, chiều cao của đường bộ để các xe, bao gồm cả hàng hoá xếp trên xe đi qua được an toàn và được xác định theo quy chuẩn, tiêu chuẩn kỹ thuật của đường bộ.",
+        "isCorrect": true,
+        "sortOrder": 1
+      },
+      {
+        "content": "Là khoảng trống có kích thước giới hạn về chiều rộng của đường, cầu, bến phà, hầm trên đường b ộ để các xe kể cả hàng hóa xếp trên xe đi qua được an toàn.",
+        "isCorrect": false,
+        "sortOrder": 2
+      },
+      {
+        "content": "Là khoảng trống có kích thước giới hạn về chiều cao của cầu, bến phà, hầm trên đường bộ để các xe đi qua được an toàn.",
+        "isCorrect": false,
+        "sortOrder": 3
+      }
+    ],
+    "explanation": "Khổ giới hạn đường bộ có giới hạn về chiều cao, chiều rộng.",
+    "isCritical": false,
+    "applicableLicenses": [
+      "B",
+      "C1",
+      "C",
+      "D1",
+      "D2",
+      "D",
+      "BE",
+      "C1E",
+      "CE",
+      "D1E",
+      "D2E",
+      "DE",
+      "A1",
+      "A",
+      "B1"
+    ],
+    "criticalLicenses": []
+  },
+  {
+    "sourceQuestionId": 4,
+    "chapterNumber": 1,
+    "content": "Dải phân cách được lắp đặt để làm gì?",
+    "questionType": "SINGLE_CHOICE",
+    "options": [
+      {
+        "content": "Để phân chia các làn đường dành cho xe cơ giới và xe thô sơ trên đường cao tốc.",
+        "isCorrect": false,
+        "sortOrder": 1
+      },
+      {
+        "content": "Để phân chia phần đường xe chạy thành hai chiều riêng biệt hoặc để phân chia phần đường dành cho xe cơ giới và xe thô sơ hoặc của nhiều loại xe khác nhau trên cùng một chiều đường.",
+        "isCorrect": true,
+        "sortOrder": 2
+      },
+      {
+        "content": "Để phân tách phần đường xe chạy và hành lang an toàn giao thông.",
+        "isCorrect": false,
+        "sortOrder": 3
+      }
+    ],
+    "explanation": "Dải phân cách phân chia mặt đường thành hai chiều xe chạy riêng biệt.",
+    "isCritical": false,
+    "applicableLicenses": [
+      "B",
+      "C1",
+      "C",
+      "D1",
+      "D2",
+      "D",
+      "BE",
+      "C1E",
+      "CE",
+      "D1E",
+      "D2E",
+      "DE",
+      "A1",
+      "A",
+      "B1"
+    ],
+    "criticalLicenses": []
+  },
+  {
+    "sourceQuestionId": 5,
+    "chapterNumber": 1,
+    "content": "Vạch kẻ đường là gì?",
+    "questionType": "SINGLE_CHOICE",
+    "options": [
+      {
+        "content": "Là báo hiệu đường bộ để hỗ trợ cảnh báo nguy hiểm cho người tham gia giao thông đường bộ.",
+        "isCorrect": false,
+        "sortOrder": 1
+      },
+      {
+        "content": "Là vạch chỉ sự phân chia làn đường, vị trí hoặc hướng đi, vị trí dừng lại.",
+        "isCorrect": true,
+        "sortOrder": 2
+      },
+      {
+        "content": "Là báo hiệu cho người tham gia giao thông đường bộ về các thông tin của đường bộ.",
+        "isCorrect": false,
+        "sortOrder": 3
+      },
+      {
+        "content": "Cả ba ý trên.",
+        "isCorrect": false,
+        "sortOrder": 4
+      }
+    ],
+    "explanation": "Vạch kẻ đường chỉ sự phân chia làn đường.",
+    "isCritical": false,
+    "applicableLicenses": [
+      "B",
+      "C1",
+      "C",
+      "D1",
+      "D2",
+      "D",
+      "BE",
+      "C1E",
+      "CE",
+      "D1E",
+      "D2E",
+      "DE",
+      "A1",
+      "A",
+      "B1"
+    ],
+    "criticalLicenses": []
+  },
+  {
+    "sourceQuestionId": 6,
+    "chapterNumber": 1,
+    "content": "Người điều khiển phương tiện tham gia giao thông đường bộ được hiểu như thế nào là đúng?",
+    "questionType": "SINGLE_CHOICE",
+    "options": [
+      {
+        "content": "Là người điều khiển xe cơ giới, người điều khiển xe thô sơ, người điều khiển xe máy chuyên dùng.",
+        "isCorrect": true,
+        "sortOrder": 1
+      },
+      {
+        "content": "Là người được giao nhiệm vụ hướng dẫn giao thông trên đường bộ.",
+        "isCorrect": false,
+        "sortOrder": 2
+      },
+      {
+        "content": "Cả hai ý trên.",
+        "isCorrect": false,
+        "sortOrder": 3
+      }
+    ],
+    "explanation": "Người điều khiển phương tiện xe cơ giới, xe thô sơ và xe máy chuyên dùng.",
+    "isCritical": false,
+    "applicableLicenses": [
+      "B",
+      "C1",
+      "C",
+      "D1",
+      "D2",
+      "D",
+      "BE",
+      "C1E",
+      "CE",
+      "D1E",
+      "D2E",
+      "DE",
+      "A1",
+      "A",
+      "B1"
+    ],
+    "criticalLicenses": []
+  },
+  {
+    "sourceQuestionId": 7,
+    "chapterNumber": 1,
+    "content": "Người lái xe được hiểu như thế nào là đúng?",
+    "questionType": "SINGLE_CHOICE",
+    "options": [
+      {
+        "content": "Là người điều khiển xe cơ giới.",
+        "isCorrect": true,
+        "sortOrder": 1
+      },
+      {
+        "content": "Là người điều khiển xe thô sơ.",
+        "isCorrect": false,
+        "sortOrder": 2
+      },
+      {
+        "content": "Là người điều khiển xe máy chuyên dùng.",
+        "isCorrect": false,
+        "sortOrder": 3
+      }
+    ],
+    "explanation": "Người lái xe là người điều khiển xe cơ giới.",
+    "isCritical": false,
+    "applicableLicenses": [
+      "B",
+      "C1",
+      "C",
+      "D1",
+      "D2",
+      "D",
+      "BE",
+      "C1E",
+      "CE",
+      "D1E",
+      "D2E",
+      "DE",
+      "A1",
+      "A",
+      "B1"
+    ],
+    "criticalLicenses": []
+  },
+  {
+    "sourceQuestionId": 8,
+    "chapterNumber": 1,
+    "content": "Hành vi nào dưới đây bị nghiêm cấm?",
+    "questionType": "SINGLE_CHOICE",
+    "options": [
+      {
+        "content": "Sử dụng xe đạp đi trên các tuyến quốc lộ.",
+        "isCorrect": false,
+        "sortOrder": 1
+      },
+      {
+        "content": "Rải vật sắc nhọn, đổ chất gây trơn trượt trên đường bộ.",
+        "isCorrect": true,
+        "sortOrder": 2
+      },
+      {
+        "content": "Cả hai ý trên.",
+        "isCorrect": false,
+        "sortOrder": 3
+      }
+    ],
+    "explanation": "Cấm rải vật sắc nhọn",
+    "isCritical": true,
+    "applicableLicenses": [
+      "B",
+      "C1",
+      "C",
+      "D1",
+      "D2",
+      "D",
+      "BE",
+      "C1E",
+      "CE",
+      "D1E",
+      "D2E",
+      "DE",
+      "A1",
+      "A",
+      "B1"
+    ],
+    "criticalLicenses": [
+      "B",
+      "C1",
+      "C",
+      "D1",
+      "D2",
+      "D",
+      "BE",
+      "C1E",
+      "CE",
+      "D1E",
+      "D2E",
+      "DE",
+      "A1",
+      "A",
+      "B1"
+    ]
+  },
+  {
+    "sourceQuestionId": 9,
+    "chapterNumber": 1,
+    "content": "Hành vi đưa xe cơ giới, xe máy chuyên dùng tham gia giao thông đường bộ nào dưới đây bị cấm?",
+    "questionType": "SINGLE_CHOICE",
+    "options": [
+      {
+        "content": "Không có chứng nhận kiểm định an toàn kỹ thuật và bảo vệ môi trường.",
+        "isCorrect": false,
+        "sortOrder": 1
+      },
+      {
+        "content": "Hết niên hạn sử dụng.",
+        "isCorrect": false,
+        "sortOrder": 2
+      },
+      {
+        "content": "Cả hai ý trên.",
+        "isCorrect": true,
+        "sortOrder": 3
+      }
+    ],
+    "explanation": "Cả hai ý không có giấy chứng nhận hoặc hết niên hạn.",
+    "isCritical": true,
+    "applicableLicenses": [
+      "B",
+      "C1",
+      "C",
+      "D1",
+      "D2",
+      "D",
+      "BE",
+      "C1E",
+      "CE",
+      "D1E",
+      "D2E",
+      "DE",
+      "A1",
+      "A",
+      "B1"
+    ],
+    "criticalLicenses": [
+      "B",
+      "C1",
+      "C",
+      "D1",
+      "D2",
+      "D",
+      "BE",
+      "C1E",
+      "CE",
+      "D1E",
+      "D2E",
+      "DE",
+      "A1",
+      "A",
+      "B1"
+    ]
+  },
+  {
+    "sourceQuestionId": 10,
+    "chapterNumber": 1,
+    "content": "Tổ chức đua xe được phép thực hiện khi nào?",
+    "questionType": "SINGLE_CHOICE",
+    "options": [
+      {
+        "content": "Trên đường phố không có người qua lại.",
+        "isCorrect": false,
+        "sortOrder": 1
+      },
+      {
+        "content": "Được người dân ủng hộ.",
+        "isCorrect": false,
+        "sortOrder": 2
+      },
+      {
+        "content": "Được cơ quan có thẩm quyền cấp phép.",
+        "isCorrect": true,
+        "sortOrder": 3
+      }
+    ],
+    "explanation": "Được cơ quan có thẩm quyền cấp phép.",
+    "isCritical": true,
+    "applicableLicenses": [
+      "B",
+      "C1",
+      "C",
+      "D1",
+      "D2",
+      "D",
+      "BE",
+      "C1E",
+      "CE",
+      "D1E",
+      "D2E",
+      "DE",
+      "A1",
+      "A",
+      "B1"
+    ],
+    "criticalLicenses": [
+      "B",
+      "C1",
+      "C",
+      "D1",
+      "D2",
+      "D",
+      "BE",
+      "C1E",
+      "CE",
+      "D1E",
+      "D2E",
+      "DE",
+      "A1",
+      "A",
+      "B1"
+    ]
+  },
+  {
+    "sourceQuestionId": 11,
+    "chapterNumber": 2,
+    "content": "Người lái xe kinh doanh vận tải khi thực hiện tốt việc rèn luyện, nâng cao trách nhiệm, đạo đức nghề nghiệp sẽ thu được kết quả như thế nào dưới đây?",
+    "questionType": "SINGLE_CHOICE",
+    "options": [
+      {
+        "content": "Được khách hàng, xã hội tôn trọng; được đồng nghiệp quý mến, giúp đỡ; được doanh nghiệp tin dùng và đóng góp nhiều cho xã hội; thu hút được khách hàng, góp phần quan trọng trong xây dựng thương hiệu, kinh doanh có hiệu quả cao.",
+        "isCorrect": true,
+        "sortOrder": 1
+      },
+      {
+        "content": "Được cộng điểm vào giấy phép lái xe.",
+        "isCorrect": false,
+        "sortOrder": 2
+      },
+      {
+        "content": "Cả hai ý trên.",
+        "isCorrect": false,
+        "sortOrder": 3
+      }
+    ],
+    "explanation": "Đạo đức nghề nghiệp tốt (lái xe KDVT): Được tôn trọng, quý mến, tin dùng, thu hút khách, hiệu quả cao.",
+    "isCritical": false,
+    "applicableLicenses": [
+      "B",
+      "C1",
+      "C",
+      "D1",
+      "D2",
+      "D",
+      "BE",
+      "C1E",
+      "CE",
+      "D1E",
+      "D2E",
+      "DE"
+    ],
+    "criticalLicenses": []
+  },
+  {
+    "sourceQuestionId": 12,
+    "chapterNumber": 2,
+    "content": "Những hành vi nào sau đây thể hiện là người có văn hóa giao thông?",
+    "questionType": "SINGLE_CHOICE",
+    "options": [
+      {
+        "content": "Luôn tuân thủ pháp luật về trật tự, an toàn giao thông đường bộ, nhường nhịn và giúp đỡ người khác.",
+        "isCorrect": true,
+        "sortOrder": 1
+      },
+      {
+        "content": "Đi nhanh, vượt đèn đỏ nếu không có lực lượng Công an.",
+        "isCorrect": false,
+        "sortOrder": 2
+      },
+      {
+        "content": "Bấm còi và nháy đèn liên tục để cảnh báo xe khác.",
+        "isCorrect": false,
+        "sortOrder": 3
+      },
+      {
+        "content": "Tránh nhường đường để đi nhanh hơn.",
+        "isCorrect": false,
+        "sortOrder": 4
+      }
+    ],
+    "explanation": "Văn hóa giao thông: Tuân thủ pháp luật, nhường nhịn, giúp đỡ.",
+    "isCritical": false,
+    "applicableLicenses": [
+      "B",
+      "C1",
+      "C",
+      "D1",
+      "D2",
+      "D",
+      "BE",
+      "C1E",
+      "CE",
+      "D1E",
+      "D2E",
+      "DE",
+      "A1",
+      "A",
+      "B1"
+    ],
+    "criticalLicenses": []
+  },
+  {
+    "sourceQuestionId": 13,
+    "chapterNumber": 2,
+    "content": "Người lái xe kinh doanh vận tải cần thực hiện những công việc gì ghi ở dưới đây để thường xuyên rèn luyện nâng cao đạo đức nghề nghiệp?",
+    "questionType": "SINGLE_CHOICE",
+    "options": [
+      {
+        "content": "Quản lý và sử dụng xe tốt; bảo dưỡng xe đúng định kỳ; thực hành tiết kiệm vật tư, nhiên liệu; luôn tu dưỡng bản thân, có lối sống lành mạnh, tác phong làm việc công nghiệp.",
+        "isCorrect": false,
+        "sortOrder": 1
+      },
+      {
+        "content": "Nắm vững và tự giác chấp hành các quy định của pháp luật về trật tự, an toàn giao thông đường bộ, lái xe an toàn; thực hiện đầy đủ trách nhiệm với khách hàng; có ý thức tổ chức kỷ luật và xây dựng doanh nghiệp vững mạnh; có tinh thần hợp tác, tương trợ, giúp đỡ đồng nghiệp.",
+        "isCorrect": false,
+        "sortOrder": 2
+      },
+      {
+        "content": "Cả hai ý trên.",
+        "isCorrect": true,
+        "sortOrder": 3
+      }
+    ],
+    "explanation": "Rèn luyện đạo đức lái xe KDVT: Quản lý xe tốt, tu dưỡng bản thân, chấp hành luật, trách nhiệm với khách, hợp tác.",
+    "isCritical": false,
+    "applicableLicenses": [
+      "B",
+      "C1",
+      "C",
+      "D1",
+      "D2",
+      "D",
+      "BE",
+      "C1E",
+      "CE",
+      "D1E",
+      "D2E",
+      "DE"
+    ],
+    "criticalLicenses": []
+  },
+  {
+    "sourceQuestionId": 14,
+    "chapterNumber": 2,
+    "content": "Người lái xe ô tô vận chuyển hành khách phải có những phẩm chất, đạo đức nghề nghiệp gì dưới đây?",
+    "questionType": "SINGLE_CHOICE",
+    "options": [
+      {
+        "content": "Phải có thái độ lịch sự, tôn trọng, thân mật với hành khách; giúp đỡ những người có hoàn cảnh khó khăn, người già, người khuyết tật, phụ nữ có thai, có con nhỏ và trẻ em.",
+        "isCorrect": false,
+        "sortOrder": 1
+      },
+      {
+        "content": "Luôn tu dưỡng bản thân, có lối sống lành mạnh, khiêm tốn, có tác phong làm việc công nghiệp, không tham gia vào các tệ nạn xã hội; tôn trọng người cùng tham gia giao thông đường bộ và có ý thức bảo vệ môi trường.",
+        "isCorrect": false,
+        "sortOrder": 2
+      },
+      {
+        "content": "Cả hai ý trên.",
+        "isCorrect": true,
+        "sortOrder": 3
+      }
+    ],
+    "explanation": "Lái xe khách về đạo đức: Lịch sự, giúp đỡ khách; Tu dưỡng bản thân, tôn trọng người khác, bảo vệ môi trường.",
+    "isCritical": false,
+    "applicableLicenses": [
+      "B",
+      "C1",
+      "C",
+      "D1",
+      "D2",
+      "D",
+      "BE",
+      "C1E",
+      "CE",
+      "D1E",
+      "D2E",
+      "DE"
+    ],
+    "criticalLicenses": []
+  },
+  {
+    "sourceQuestionId": 15,
+    "chapterNumber": 2,
+    "content": "Hành vi bỏ trốn sau khi gây tai nạn để trốn tránh trách nhiệm hoặc khi có điều kiện mà cố ý không cứu giúp người bị tai nạn giao thông có bị nghiêm cấm hay không?",
+    "questionType": "SINGLE_CHOICE",
+    "options": [
+      {
+        "content": "Không bị nghiêm cấm.",
+        "isCorrect": false,
+        "sortOrder": 1
+      },
+      {
+        "content": "Nghiêm cấm tuỳ từng trường hợp cụ thể.",
+        "isCorrect": false,
+        "sortOrder": 2
+      },
+      {
+        "content": "Bị nghiêm cấm.",
+        "isCorrect": true,
+        "sortOrder": 3
+      }
+    ],
+    "explanation": "Bỏ trốn/không cứu giúp sau tai nạn: Bị nghiêm cấm.",
+    "isCritical": true,
+    "applicableLicenses": [
+      "B",
+      "C1",
+      "C",
+      "D1",
+      "D2",
+      "D",
+      "BE",
+      "C1E",
+      "CE",
+      "D1E",
+      "D2E",
+      "DE"
+    ],
+    "criticalLicenses": [
+      "B",
+      "C1",
+      "C",
+      "D1",
+      "D2",
+      "D",
+      "BE",
+      "C1E",
+      "CE",
+      "D1E",
+      "D2E",
+      "DE"
+    ]
+  },
+  {
+    "sourceQuestionId": 16,
+    "chapterNumber": 3,
+    "content": "Khi vào số để khởi hành xe ô tô có số tự động, người lái xe phải thực hiện các thao tác nào để bảo đảm an toàn?",
+    "questionType": "SINGLE_CHOICE",
+    "options": [
+      {
+        "content": "Đạp bàn đạp phanh chân hết hành trình, vào số và nhả phanh đỗ, kiểm tra lại xem có bị nhầm số không rồi mới cho xe lăn bánh.",
+        "isCorrect": true,
+        "sortOrder": 1
+      },
+      {
+        "content": "Đạp bàn đạp để tăng ga với mức độ phù hợp, vào số và kiểm tra lại xem có bị nhầm số không rồi mới cho xe lăn bánh.",
+        "isCorrect": false,
+        "sortOrder": 2
+      }
+    ],
+    "explanation": "Khởi hành xe số tự động: Đạp phanh chân hết cỡ, vào số, nhả phanh đỗ, kiểm tra số rồi mới lăn bánh.",
+    "isCritical": false,
+    "applicableLicenses": [
+      "B",
+      "C1",
+      "C",
+      "D1",
+      "D2",
+      "D",
+      "BE",
+      "C1E",
+      "CE",
+      "D1E",
+      "D2E",
+      "DE"
+    ],
+    "criticalLicenses": []
+  },
+  {
+    "sourceQuestionId": 17,
+    "chapterNumber": 3,
+    "content": "Khi nhả phanh đỗ cơ khí điều khiển bằng tay (phanh tay), người lái xe cần phải thực hiện các thao tác nào?",
+    "questionType": "SINGLE_CHOICE",
+    "options": [
+      {
+        "content": "Dùng lực tay phải kéo cần phanh tay về phía sau hết hành trình; nếu khóa hãm bị kẹt cứng phải đẩy mạnh phanh tay về phía trước, sau đó bóp khóa hãm.",
+        "isCorrect": false,
+        "sortOrder": 1
+      },
+      {
+        "content": "Dùng lực tay phải bóp khóa hãm đẩy cần phanh tay về phía trước hết hành trình; nếu khóa hãm bị kẹt cứng phải kéo cần phanh tay về phía sau đồng thời bóp khóa hãm.",
+        "isCorrect": true,
+        "sortOrder": 2
+      },
+      {
+        "content": "Dùng lực tay phải đẩy cần phanh tay về phía trước hết hành trình; nếu khóa hãm bị kẹt cứng phải đẩy mạnh phanh tay về phía trước, sau đó bóp khóa hãm.",
+        "isCorrect": false,
+        "sortOrder": 3
+      }
+    ],
+    "explanation": "Nhả phanh tay: Bóp khóa hãm, đẩy cần về trước; (kẹt) kéo lại đồng thời bóp khóa.",
+    "isCritical": false,
+    "applicableLicenses": [
+      "B",
+      "C1",
+      "C",
+      "D1",
+      "D2",
+      "D",
+      "BE",
+      "C1E",
+      "CE",
+      "D1E",
+      "D2E",
+      "DE"
+    ],
+    "criticalLicenses": []
+  },
+  {
+    "sourceQuestionId": 18,
+    "chapterNumber": 3,
+    "content": "Khi khởi hành ô tô sử dụng hộp số cơ khí trên đường bằng, người lái xe cần thực hiện các thao tác nào theo trình tự dưới đây?",
+    "questionType": "SINGLE_CHOICE",
+    "options": [
+      {
+        "content": "Kiểm tra an toàn xung quanh xe ô tô; nhả từ từ đến 1/2 hành trình bàn đạp ly hợp (côn) và giữ trong khoảng 3 giây; vào số 1; nhả hết phanh tay, báo hiệu bằng còi, đèn trước khi xuất phát; tăng ga đủ để xuất phát, sau đó vừa tăng ga vừa nhả hết côn để cho xe ô tô chuyển động.",
+        "isCorrect": false,
+        "sortOrder": 1
+      },
+      {
+        "content": "Kiểm tra an toàn xung quanh xe ô tô; đạp ly hợp (côn) hết hành trình; vào số 1; nhả hết phanh tay, báo hiệu bằng còi, đèn trước khi xuất phát; tăng ga đủ để xuất phát; nhả từ từ đến 1/2 hành trình bàn đạp côn và giữ trong khoảng 3 giây, sau đó vừa tăng ga vừa nhả hết côn để cho xe ô tô chuyển động.",
+        "isCorrect": true,
+        "sortOrder": 2
+      }
+    ],
+    "explanation": "Khởi hành xe số sàn (đường bằng): Kiểm tra an toàn; Đạp côn hết cỡ; Vào số 1; Nhả phanh tay, báo hiệu; Ga đủ, nhả côn từ từ (giữ 1/2 khoảng 3s) rồi nhả hết.",
+    "isCritical": false,
+    "applicableLicenses": [
+      "B",
+      "C1",
+      "C",
+      "D1",
+      "D2",
+      "D",
+      "BE",
+      "C1E",
+      "CE",
+      "D1E",
+      "D2E",
+      "DE"
+    ],
+    "criticalLicenses": []
+  },
+  {
+    "sourceQuestionId": 19,
+    "chapterNumber": 3,
+    "content": "Khi quay đầu xe, người lái xe cần phải quan sát và thực hiện các thao tác nào để bảo đảm an toàn giao thông?",
+    "questionType": "SINGLE_CHOICE",
+    "options": [
+      {
+        "content": "Quan sát biển báo hiệu để biết nơi được phép quay đầu; quan sát kỹ địa hình nơi chọn để quay đầu; lựa chọn quỹ đạo quay đầu xe cho thích hợp; quay đầu xe với tốc độ thấp; thường xuyên báo tín hiệu để người, các phương tiện xung quanh được biết; nếu quay đầu xe ở nơi nguy hiểm thì đưa đầu xe về phía nguy hiểm, đưa đuôi xe về phía an toàn.",
+        "isCorrect": true,
+        "sortOrder": 1
+      },
+      {
+        "content": "Quan sát biển báo hiệu để biết nơi được phép quay đầu; quan sát kỹ địa hình nơi chọn để quay đầu; lựa chọn quỹ đạo quay đầu xe; quay đầu xe với tốc độ tối đa; thường xuyên báo tín hiệu để người, các phương tiện xung quanh được biết; nếu quay đầu xe ở nơi nguy hiểm thì đưa đuôi xe về phía nguy hiểm và đầu xe về phía an toàn.",
+        "isCorrect": false,
+        "sortOrder": 2
+      }
+    ],
+    "explanation": "Quay đầu xe an toàn: Quay đầu xe với tốc độ thấp.",
+    "isCritical": false,
+    "applicableLicenses": [
+      "B",
+      "C1",
+      "C",
+      "D1",
+      "D2",
+      "D",
+      "BE",
+      "C1E",
+      "CE",
+      "D1E",
+      "D2E",
+      "DE"
+    ],
+    "criticalLicenses": []
+  },
+  {
+    "sourceQuestionId": 20,
+    "chapterNumber": 3,
+    "content": "Khi điều khiển xe mô tô tay ga xuống đường dốc dài, độ dốc cao, người lái xe cần thực hiện các thao tác nào dưới đây để bảo đảm an toàn?",
+    "questionType": "SINGLE_CHOICE",
+    "options": [
+      {
+        "content": "Giữ tay ga ở mức độ phù hợp, sử dụng phanh trước và phanh sau để giảm tốc độ.",
+        "isCorrect": true,
+        "sortOrder": 1
+      },
+      {
+        "content": "Nhả hết tay ga, tắt động cơ, sử dụng phanh trước và phanh sau để giảm tốc độ.",
+        "isCorrect": false,
+        "sortOrder": 2
+      },
+      {
+        "content": "Sử dụng phanh trước để giảm tốc độ kết hợp với tắt chìa khóa điện của xe.",
+        "isCorrect": false,
+        "sortOrder": 3
+      }
+    ],
+    "explanation": "Mô tô tay ga xuống dốc dài: Giữ ga ở mức phù hợp, phanh trước và phanh sau giảm tốc độ.",
+    "isCritical": true,
+    "applicableLicenses": [
+      "B",
+      "C1",
+      "C",
+      "D1",
+      "D2",
+      "D",
+      "BE",
+      "C1E",
+      "CE",
+      "D1E",
+      "D2E",
+      "DE",
+      "A1",
+      "A",
+      "B1"
+    ],
+    "criticalLicenses": [
+      "B",
+      "C1",
+      "C",
+      "D1",
+      "D2",
+      "D",
+      "BE",
+      "C1E",
+      "CE",
+      "D1E",
+      "D2E",
+      "DE",
+      "A1",
+      "A",
+      "B1"
+    ]
+  },
+  {
+    "sourceQuestionId": 21,
+    "chapterNumber": 3,
+    "content": "Khi điều khiển xe trên đường vòng người lái xe cần phải làm gì để bảo đảm an toàn?",
+    "questionType": "SINGLE_CHOICE",
+    "options": [
+      {
+        "content": "Quan sát cẩn thận các chướng ngại vật và báo hiệu bằng coi, đèn; giảm tốc độ tới mức cần thiết, về số thấp và thực hiện quay vòng với tốc độ phù hợp với bán kính cong của đường vòng.",
+        "isCorrect": true,
+        "sortOrder": 1
+      },
+      {
+        "content": "Quan sát cẩn thận các chướng ngại vật và báo hiệu bằng còi, đèn; tăng tốc để nhanh chóng qua đường vòng và giảm tốc độ sau khi qua đường vòng.",
+        "isCorrect": false,
+        "sortOrder": 2
+      }
+    ],
+    "explanation": "Đi đường vòng: Giảm tốc độ, về số thấp.",
+    "isCritical": true,
+    "applicableLicenses": [
+      "B",
+      "C1",
+      "C",
+      "D1",
+      "D2",
+      "D",
+      "BE",
+      "C1E",
+      "CE",
+      "D1E",
+      "D2E",
+      "DE",
+      "A1",
+      "A",
+      "B1"
+    ],
+    "criticalLicenses": [
+      "B",
+      "C1",
+      "C",
+      "D1",
+      "D2",
+      "D",
+      "BE",
+      "C1E",
+      "CE",
+      "D1E",
+      "D2E",
+      "DE",
+      "A1",
+      "A",
+      "B1"
+    ]
+  },
+  {
+    "sourceQuestionId": 22,
+    "chapterNumber": 4,
+    "content": "Phương pháp kiểm tra mức dầu bôi trơn động cơ nào dưới đây là đúng?",
+    "questionType": "SINGLE_CHOICE",
+    "options": [
+      {
+        "content": "Kiểm tra que thăm dầu trên các-te. Quan sát vệt dầu trên que thăm, mức dầu này phải nằm ở mức tối đa được thể hiện trên que thăm.",
+        "isCorrect": false,
+        "sortOrder": 1
+      },
+      {
+        "content": "Rút que thăm dầu trên các-te. Quan sát vệt dầu trên que thăm, mức dầu này phải nằm ở mức tối thiểu được thể hiện trên que thăm.",
+        "isCorrect": false,
+        "sortOrder": 2
+      },
+      {
+        "content": "Rút que thăm dầu trên các-te, lau sạch que thăm sau đó cắm vào các-te và rút ra quan sát vệt dầu trên que thăm, mức dầu phải nằm trong khoảng vạch mức tối thiểu và tối đa được thể hiện trên que thăm.",
+        "isCorrect": true,
+        "sortOrder": 3
+      }
+    ],
+    "explanation": "Kiểm tra dầu bôi trơn: Rút que, lau sạch.",
+    "isCritical": false,
+    "applicableLicenses": [
+      "B",
+      "C1",
+      "C",
+      "D1",
+      "D2",
+      "D",
+      "BE",
+      "C1E",
+      "CE",
+      "D1E",
+      "D2E",
+      "DE"
+    ],
+    "criticalLicenses": []
+  },
+  {
+    "sourceQuestionId": 23,
+    "chapterNumber": 4,
+    "content": "Xe ô tô tham gia giao thông đường bộ phải bảo đảm các quy định về chất lượng, an toàn kỹ thuật và bảo vệ môi trường nào dưới đây?",
+    "questionType": "SINGLE_CHOICE",
+    "options": [
+      {
+        "content": "Kính chắn gió, kính cửa phải là loại kính an toàn, bảo đảm tầm nhìn cho người điều khiển; có đủ hệ thống hãm và hệ thống chuyển hướng có hiệu lực, tay lái xe ô tô ở bên trái của xe, có còi với âm lượng đúng quy chuẩn kỹ thuật.",
+        "isCorrect": false,
+        "sortOrder": 1
+      },
+      {
+        "content": "Có đủ đèn chiếu sáng gần và xa, đèn soi biển số, đèn báo hãm, đèn tín hiệu; có đủ bộ phận giảm thanh, giảm khói, các kết cấu phải đủ độ bền và bảo đảm tính năng vận hành ổn định.",
+        "isCorrect": false,
+        "sortOrder": 2
+      },
+      {
+        "content": "Cả hai ý trên.",
+        "isCorrect": true,
+        "sortOrder": 3
+      }
+    ],
+    "explanation": "Xe ô tô tham gia giao thông: Kính chắn gió + Đủ đèn chiếu sáng gần xa.",
+    "isCritical": false,
+    "applicableLicenses": [
+      "B",
+      "C1",
+      "C",
+      "D1",
+      "D2",
+      "D",
+      "BE",
+      "C1E",
+      "CE",
+      "D1E",
+      "D2E",
+      "DE"
+    ],
+    "criticalLicenses": []
+  },
+  {
+    "sourceQuestionId": 24,
+    "chapterNumber": 4,
+    "content": "Xe mô tô và xe ô tô tham gia giao thông trên đường bộ có bắt buộc phải đủ bộ phận giảm thanh không?",
+    "questionType": "SINGLE_CHOICE",
+    "options": [
+      {
+        "content": "Không bắt buộc.",
+        "isCorrect": false,
+        "sortOrder": 1
+      },
+      {
+        "content": "Bắt buộc.",
+        "isCorrect": true,
+        "sortOrder": 2
+      },
+      {
+        "content": "Tùy từng trường hợp.",
+        "isCorrect": false,
+        "sortOrder": 3
+      }
+    ],
+    "explanation": "Bộ phận giảm thanh: Bắt buộc.",
+    "isCritical": false,
+    "applicableLicenses": [
+      "B",
+      "C1",
+      "C",
+      "D1",
+      "D2",
+      "D",
+      "BE",
+      "C1E",
+      "CE",
+      "D1E",
+      "D2E",
+      "DE",
+      "B1"
+    ],
+    "criticalLicenses": []
+  },
+  {
+    "sourceQuestionId": 25,
+    "chapterNumber": 4,
+    "content": "Xe ô tô tham gia giao thông trên đường bộ phải có đủ các loại đèn nào dưới đây?",
+    "questionType": "SINGLE_CHOICE",
+    "options": [
+      {
+        "content": "Đèn chiếu sáng gần và xa.",
+        "isCorrect": false,
+        "sortOrder": 1
+      },
+      {
+        "content": "Đèn soi biển số, đèn báo hãm và đèn tín hiệu.",
+        "isCorrect": false,
+        "sortOrder": 2
+      },
+      {
+        "content": "Dàn đèn pha trên nóc xe.",
+        "isCorrect": false,
+        "sortOrder": 3
+      },
+      {
+        "content": "Ý 1 và ý 2.",
+        "isCorrect": true,
+        "sortOrder": 4
+      }
+    ],
+    "explanation": "Đèn bắt buộc trên ô tô: Chiếu sáng gần xa + Soi biển số.",
+    "isCritical": false,
+    "applicableLicenses": [
+      "B",
+      "C1",
+      "C",
+      "D1",
+      "D2",
+      "D",
+      "BE",
+      "C1E",
+      "CE",
+      "D1E",
+      "D2E",
+      "DE"
+    ],
+    "criticalLicenses": []
+  },
+  {
+    "sourceQuestionId": 26,
+    "chapterNumber": 4,
+    "content": "Kính chắn gió của xe ô tô phải bảo đảm yêu cầu nào dưới đây?",
+    "questionType": "SINGLE_CHOICE",
+    "options": [
+      {
+        "content": "Là loại kính an toàn, kính nhiều lớp, đúng quy cách, không rạn nứt, bảo đảm hình ảnh quan sát rõ ràng, không bị méo mó.",
+        "isCorrect": true,
+        "sortOrder": 1
+      },
+      {
+        "content": "Là loại kính trong suốt, không rạn nứt, bảo đảm tầm nhìn cho người điều khiển về phía trước mặt và hai bên.",
+        "isCorrect": false,
+        "sortOrder": 2
+      }
+    ],
+    "explanation": "Kính chắn gió ô tô: Kính an toàn.",
+    "isCritical": false,
+    "applicableLicenses": [
+      "B",
+      "C1",
+      "C",
+      "D1",
+      "D2",
+      "D",
+      "BE",
+      "C1E",
+      "CE",
+      "D1E",
+      "D2E",
+      "DE"
+    ],
+    "criticalLicenses": []
+  },
+  {
+    "sourceQuestionId": 27,
+    "chapterNumber": 5,
+    "content": "Theo Quy chuẩn QCVN 41:2024/BGTVT, nhóm biển báo cấm có đặc điểm nhận diện chủ yếu như thế nào?",
+    "questionType": "SINGLE_CHOICE",
+    "options": [
+      {
+        "content": "Hình tròn, viền đỏ, nền trắng, trên nền có hình vẽ hoặc chữ số, chữ viết màu đen thể hiện điều cấm (trừ một số biển đặc biệt).",
+        "isCorrect": true,
+        "sortOrder": 1
+      },
+      {
+        "content": "Hình tam giác đều, viền đỏ, nền màu vàng, trên có hình vẽ màu đen.",
+        "isCorrect": false,
+        "sortOrder": 2
+      },
+      {
+        "content": "Hình tròn, nền màu xanh lam, hình vẽ màu trắng.",
+        "isCorrect": false,
+        "sortOrder": 3
+      },
+      {
+        "content": "Hình chữ nhật hoặc hình vuông, nền màu xanh lam, hình vẽ màu trắng.",
+        "isCorrect": false,
+        "sortOrder": 4
+      }
+    ],
+    "explanation": "Biển báo cấm chủ yếu có dạng hình tròn, viền đỏ, nền trắng, hình vẽ màu đen thể hiện hành vi bị cấm (QCVN 41:2024/BGTVT).",
+    "isCritical": false,
+    "applicableLicenses": [
+      "A1",
+      "A",
+      "B1",
+      "B",
+      "C1",
+      "C",
+      "D1",
+      "D2",
+      "D",
+      "BE",
+      "C1E",
+      "CE",
+      "D1E",
+      "D2E",
+      "DE"
+    ],
+    "criticalLicenses": []
+  },
+  {
+    "sourceQuestionId": 28,
+    "chapterNumber": 5,
+    "content": "Theo Quy chuẩn QCVN 41:2024/BGTVT, nhóm biển báo nguy hiểm và cảnh báo có đặc điểm hình dạng và màu sắc như thế nào?",
+    "questionType": "SINGLE_CHOICE",
+    "options": [
+      {
+        "content": "Hình tròn, viền đỏ, nền trắng, hình vẽ màu đen.",
+        "isCorrect": false,
+        "sortOrder": 1
+      },
+      {
+        "content": "Hình tam giác đều, viền đỏ, nền màu vàng, trên có hình vẽ màu đen mô tả sự việc cần báo hiệu.",
+        "isCorrect": true,
+        "sortOrder": 2
+      },
+      {
+        "content": "Hình tròn, nền màu xanh lam, hình vẽ màu trắng.",
+        "isCorrect": false,
+        "sortOrder": 3
+      },
+      {
+        "content": "Hình thoi, nền màu trắng, viền xanh lam.",
+        "isCorrect": false,
+        "sortOrder": 4
+      }
+    ],
+    "explanation": "Biển báo nguy hiểm và cảnh báo chủ yếu có dạng hình tam giác đều, viền đỏ, nền vàng, hình vẽ màu đen.",
+    "isCritical": false,
+    "applicableLicenses": [
+      "A1",
+      "A",
+      "B1",
+      "B",
+      "C1",
+      "C",
+      "D1",
+      "D2",
+      "D",
+      "BE",
+      "C1E",
+      "CE",
+      "D1E",
+      "D2E",
+      "DE"
+    ],
+    "criticalLicenses": []
+  },
+  {
+    "sourceQuestionId": 29,
+    "chapterNumber": 6,
+    "content": "Khi giải các thế sa hình tại nơi đường giao nhau cùng mức không có báo hiệu đi theo vòng xuyến, thứ tự quyền ưu tiên đi trước nào sau đây là đúng?",
+    "questionType": "SINGLE_CHOICE",
+    "options": [
+      {
+        "content": "Xe đã vào giao lộ -> Xe ưu tiên -> Xe trên đường ưu tiên -> Xe có đường bên phải không vướng -> Rẽ phải, đi thẳng, rẽ trái.",
+        "isCorrect": true,
+        "sortOrder": 1
+      },
+      {
+        "content": "Xe đi thẳng -> Xe rẽ phải -> Xe ưu tiên -> Xe trên đường ưu tiên.",
+        "isCorrect": false,
+        "sortOrder": 2
+      },
+      {
+        "content": "Xe có kích thước lớn hơn -> Xe trên đường ưu tiên -> Xe rẽ trái -> Xe rẽ phải.",
+        "isCorrect": false,
+        "sortOrder": 3
+      },
+      {
+        "content": "Xe bên trái không vướng -> Xe rẽ trái -> Xe đi thẳng -> Xe rẽ phải.",
+        "isCorrect": false,
+        "sortOrder": 4
+      }
+    ],
+    "explanation": "Thứ tự 5 bước giải sa hình chuẩn: (1) Xe đã vào giao lộ, (2) Xe ưu tiên làm nhiệm vụ, (3) Đường ưu tiên theo biển báo, (4) Bên phải không vướng, (5) Hướng đi: rẽ phải -> đi thẳng -> rẽ trái.",
+    "isCritical": false,
+    "applicableLicenses": [
+      "A1",
+      "A",
+      "B1",
+      "B",
+      "C1",
+      "C",
+      "D1",
+      "D2",
+      "D",
+      "BE",
+      "C1E",
+      "CE",
+      "D1E",
+      "D2E",
+      "DE"
+    ],
+    "criticalLicenses": []
+  },
+  {
+    "sourceQuestionId": 30,
+    "chapterNumber": 6,
+    "content": "Trong các loại xe ưu tiên đang đi làm nhiệm vụ theo quy định pháp luật, thứ tự quyền ưu tiên đi trước khi gặp nhau tại nơi giao nhau là gì?",
+    "questionType": "SINGLE_CHOICE",
+    "options": [
+      {
+        "content": "Xe cứu thương -> Xe cảnh sát -> Xe quân sự -> Xe chữa cháy.",
+        "isCorrect": false,
+        "sortOrder": 1
+      },
+      {
+        "content": "Xe chữa cháy -> Xe quân sự, xe công an đi làm nhiệm vụ khẩn cấp -> Xe cứu thương đang thực hiện nhiệm vụ cấp cứu -> Xe hộ đê, xe đi làm nhiệm vụ khắc phục sự cố thiên tai, dịch bệnh.",
+        "isCorrect": true,
+        "sortOrder": 2
+      },
+      {
+        "content": "Xe công an -> Xe chữa cháy -> Xe cứu thương -> Xe hộ đê.",
+        "isCorrect": false,
+        "sortOrder": 3
+      },
+      {
+        "content": "Tất cả các xe ưu tiên đều ngang quyền nhau, xe nào đến trước đi trước.",
+        "isCorrect": false,
+        "sortOrder": 4
+      }
+    ],
+    "explanation": "Quy tắc nhớ nhanh thứ tự xe ưu tiên: Hỏa (chữa cháy) -> Quân (quân sự) -> Công (công an) -> Thương (cứu thương) -> Hộ đê/khắc phục sự cố.",
+    "isCritical": false,
+    "applicableLicenses": [
+      "A1",
+      "A",
+      "B1",
+      "B",
+      "C1",
+      "C",
+      "D1",
+      "D2",
+      "D",
+      "BE",
+      "C1E",
+      "CE",
+      "D1E",
+      "D2E",
+      "DE"
+    ],
+    "criticalLicenses": []
+  }
+]
