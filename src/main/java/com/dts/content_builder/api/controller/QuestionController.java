@@ -136,6 +136,23 @@ public class QuestionController {
         return questionService.listBankVersions();
     }
 
+    @PostMapping("/bank-versions/{bankVersion}/activate")
+    @PreAuthorize("hasAuthority('PERM_questions:update')")
+    public BankVersionSummary activateBankVersion(
+            @PathVariable String bankVersion,
+            @AuthenticationPrincipal UUID userId) {
+        return questionService.activateBankVersion(bankVersion, userId);
+    }
+
+    @DeleteMapping("/bank-versions/{bankVersion}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasAuthority('PERM_questions:delete')")
+    public void deleteBankVersion(
+            @PathVariable String bankVersion,
+            @AuthenticationPrincipal UUID userId) {
+        questionService.deleteBankVersion(bankVersion, userId);
+    }
+
     @PostMapping("/import-bulk")
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAuthority('PERM_questions:create')")

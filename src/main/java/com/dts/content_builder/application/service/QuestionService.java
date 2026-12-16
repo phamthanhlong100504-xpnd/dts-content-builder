@@ -588,10 +588,17 @@ public class QuestionService {
         int maxSourceId = 0;
         int chaptersTouched = 0;
         List<ChapterEntity> chaptersToSync = new ArrayList<>();
+        boolean activateBankInPractice = false;
 
         if (official) {
+            final String targetBankVersion = bankVersion;
+            boolean hasOtherPublishedBank = chapterRepository.findAllOfficialBankChapters().stream()
+                    .filter(c -> c.getStatus() == ChapterStatus.PUBLISHED)
+                    .map(c -> c.getMetadata() == null ? null : c.getMetadata().get("bankVersion"))
+                    .anyMatch(v -> v instanceof String bv && !bv.isBlank() && !targetBankVersion.equals(bv));
+            activateBankInPractice = archivePrev || !hasOtherPublishedBank;
+
             if (archivePrev) {
-                final String targetBankVersion = bankVersion;
                 List<ChapterEntity> oldChapters = chapterRepository.findAllOfficialBankChapters().stream()
                         .filter(c -> c.getStatus() == ChapterStatus.PUBLISHED)
                         .filter(c -> !targetBankVersion.equals(c.getMetadata().get("bankVersion")))
@@ -815,10 +822,10 @@ public class QuestionService {
         List<String> syncedTopics = new ArrayList<>();
         if (theoryContentKafkaPublisher != null) {
             for (ChapterEntity ch : chaptersToSync) {
-                theoryContentKafkaPublisher.publishChapterEventAfterCommit(ch, "CHAPTER_PUBLISHED");
+                theoryContentKafkaPublisher.publishChapterEventAfterCommit(ch, "CHAPTER_PUBLISHED", activateBankInPractice);
             }
             for (PendingSync p : pendingQuestionSync) {
-                theoryContentKafkaPublisher.publishQuestionPublishedAfterCommit(p.question(), p.previousId());
+                theoryContentKafkaPublisher.publishQuestionPublishedAfterCommit(p.question(), p.previousId(), official ? activateBankInPractice : null);
             }
             if (!chaptersToSync.isEmpty() || !pendingQuestionSync.isEmpty()) {
                 syncedTopics.add("dts.content-builder.theory-sync.v1");
@@ -835,6 +842,256 @@ public class QuestionService {
                 chaptersTouched,
                 List.copyOf(syncedTopics)
         );
+    }
+
+    @Transactional
+    public void deleteBankVersion(String bankVersion, UUID userId) {
+        String trimmedBank = validateBankVersionParam(bankVersion);
+        if (TheoryContentKafkaPublisher.DEFAULT_BANK_VERSION.equalsIgnoreCase(trimmedBank)
+                || "legacy-v1".equalsIgnoreCase(trimmedBank)) {
+            throw new BusinessValidationException(
+                    "Không thể xóa phiên bản ngân hàng mặc định " + trimmedBank + "."
+            );
+        }
+        if (chapterRepository == null) {
+            throw new IllegalStateException("ChapterRepository is required");
+        }
+
+        List<ChapterEntity> targetChapters = chapterRepository.findByBankVersionIncludingArchived(trimmedBank);
+        List<QuestionEntity> allTheory = questionRepository.findByTypeNotAndDeletedAtIsNull(QuestionType.SIMULATION);
+        List<QuestionEntity> targetQuestions = allTheory.stream()
+                .filter(q -> q.getMetadata() != null && trimmedBank.equals(q.getMetadata().get("bankVersion")))
+                .toList();
+
+        if (targetChapters.isEmpty() && targetQuestions.isEmpty()) {
+            throw new ResourceNotFoundException("Không tìm thấy phiên bản ngân hàng: " + trimmedBank);
+        }
+
+        List<ChapterEntity> allOfficialChapters = chapterRepository.findAllOfficialBankChapters();
+        long otherBankCount = allOfficialChapters.stream()
+                .map(c -> c.getMetadata() == null ? null : c.getMetadata().get("bankVersion"))
+                .filter(String.class::isInstance)
+                .map(String.class::cast)
+                .filter(bv -> !bv.isBlank() && !trimmedBank.equals(bv))
+                .distinct()
+                .count();
+        if (otherBankCount == 0) {
+            throw new BusinessValidationException("Phải giữ lại ít nhất 1 phiên bản ngân hàng trong hệ thống.");
+        }
+
+        allowEditorialPublish();
+        LocalDateTime now = LocalDateTime.now();
+
+        List<UUID> chapterIds = targetChapters.stream().map(ChapterEntity::getId).toList();
+        if (!chapterIds.isEmpty()) {
+            List<QuestionBlockEntity> blocks = questionBlockRepository.findByChapterIdInAndDeletedAtIsNull(chapterIds);
+            for (QuestionBlockEntity block : blocks) {
+                block.setDeletedAt(now);
+                block.setUpdatedBy(userId);
+                block.setUpdatedAt(now);
+            }
+            if (!blocks.isEmpty()) {
+                questionBlockRepository.saveAll(blocks);
+            }
+        }
+
+        List<UUID> questionIds = targetQuestions.stream().map(QuestionEntity::getId).toList();
+        if (!questionIds.isEmpty()) {
+            List<QuestionOptionEntity> options = questionOptionRepository.findByQuestionIdInAndDeletedAtIsNull(questionIds);
+            for (QuestionOptionEntity opt : options) {
+                opt.setDeletedAt(now);
+                opt.setUpdatedBy(userId);
+                opt.setUpdatedAt(now);
+            }
+            if (!options.isEmpty()) {
+                questionOptionRepository.saveAll(options);
+            }
+            for (QuestionEntity q : targetQuestions) {
+                q.setDeletedAt(now);
+                q.setUpdatedBy(userId);
+                q.setUpdatedAt(now);
+            }
+            questionRepository.saveAll(targetQuestions);
+        }
+
+        for (ChapterEntity ch : targetChapters) {
+            ch.setDeletedAt(now);
+            ch.setUpdatedBy(userId);
+            ch.setUpdatedAt(now);
+        }
+        if (!targetChapters.isEmpty()) {
+            chapterRepository.saveAll(targetChapters);
+        }
+
+        // If deleting this bank leaves no PUBLISHED bank remaining, restore default or newest bank to PUBLISHED
+        boolean anyOtherPublished = allOfficialChapters.stream()
+                .filter(c -> c.getStatus() == ChapterStatus.PUBLISHED)
+                .map(c -> c.getMetadata() == null ? null : c.getMetadata().get("bankVersion"))
+                .anyMatch(v -> v instanceof String bv && !bv.isBlank() && !trimmedBank.equals(bv));
+        if (!anyOtherPublished) {
+            String fallbackBank = allOfficialChapters.stream()
+                    .map(c -> c.getMetadata() == null ? null : c.getMetadata().get("bankVersion"))
+                    .filter(String.class::isInstance)
+                    .map(String.class::cast)
+                    .filter(bv -> !bv.isBlank() && !trimmedBank.equals(bv))
+                    .sorted((a, b) -> {
+                        if (TheoryContentKafkaPublisher.DEFAULT_BANK_VERSION.equals(a)) return -1;
+                        if (TheoryContentKafkaPublisher.DEFAULT_BANK_VERSION.equals(b)) return 1;
+                        return b.compareTo(a);
+                    })
+                    .findFirst()
+                    .orElse(null);
+            if (fallbackBank != null) {
+                promoteBankToPublished(fallbackBank, allOfficialChapters, allTheory, userId, now);
+            }
+        }
+
+        if (theoryContentKafkaPublisher != null) {
+            theoryContentKafkaPublisher.publishBankLifecycleEventAfterCommit("BANK_DELETED", trimmedBank, false);
+        }
+    }
+
+    @Transactional
+    public BankVersionSummary activateBankVersion(String bankVersion, UUID userId) {
+        String trimmedBank = validateBankVersionParam(bankVersion);
+        if (chapterRepository == null) {
+            throw new IllegalStateException("ChapterRepository is required");
+        }
+
+        List<ChapterEntity> targetChapters = chapterRepository.findByBankVersionIncludingArchived(trimmedBank);
+        if (targetChapters.isEmpty()) {
+            throw new ResourceNotFoundException("Không tìm thấy phiên bản ngân hàng: " + trimmedBank);
+        }
+
+        allowEditorialPublish();
+        LocalDateTime now = LocalDateTime.now();
+        List<ChapterEntity> allOfficialChapters = chapterRepository.findAllOfficialBankChapters();
+        List<QuestionEntity> allTheory = questionRepository.findByTypeNotAndDeletedAtIsNull(QuestionType.SIMULATION);
+
+        // Archive all other OFFICIAL banks
+        List<ChapterEntity> toArchiveChapters = allOfficialChapters.stream()
+                .filter(c -> c.getStatus() == ChapterStatus.PUBLISHED)
+                .filter(c -> !trimmedBank.equals(c.getMetadata() == null ? null : c.getMetadata().get("bankVersion")))
+                .toList();
+        for (ChapterEntity ch : toArchiveChapters) {
+            ch.setStatus(ChapterStatus.ARCHIVED);
+            ch.setUpdatedBy(userId);
+            ch.setUpdatedAt(now);
+        }
+        if (!toArchiveChapters.isEmpty()) {
+            chapterRepository.saveAll(toArchiveChapters);
+        }
+
+        List<QuestionEntity> toArchiveQuestions = allTheory.stream()
+                .filter(q -> q.getStatus() == QuestionStatus.PUBLISHED)
+                .filter(q -> q.getMetadata() != null && q.getMetadata().get("bankVersion") instanceof String bv
+                        && !bv.isBlank() && !trimmedBank.equals(bv))
+                .toList();
+        for (QuestionEntity q : toArchiveQuestions) {
+            q.setStatus(QuestionStatus.ARCHIVED);
+            q.setUpdatedBy(userId);
+            q.setUpdatedAt(now);
+        }
+        if (!toArchiveQuestions.isEmpty()) {
+            questionRepository.saveAll(toArchiveQuestions);
+        }
+
+        List<QuestionEntity> promotedQuestions = promoteBankToPublished(trimmedBank, targetChapters, allTheory, userId, now);
+
+        if (theoryContentKafkaPublisher != null) {
+            theoryContentKafkaPublisher.publishBankLifecycleEventAfterCommit("BANK_ACTIVATED", trimmedBank, true);
+            for (ChapterEntity ch : targetChapters) {
+                theoryContentKafkaPublisher.publishChapterEventAfterCommit(ch, "CHAPTER_PUBLISHED", true);
+            }
+            for (QuestionEntity q : promotedQuestions) {
+                UUID prevId = parseUuid(q.getMetadata() == null ? null : q.getMetadata().get("previousQuestionId"));
+                theoryContentKafkaPublisher.publishQuestionPublishedAfterCommit(q, prevId, true);
+            }
+        }
+
+        long activeQuestionCount = allTheory.stream()
+                .filter(q -> q.getMetadata() != null && trimmedBank.equals(q.getMetadata().get("bankVersion")))
+                .filter(q -> q.getStatus() == QuestionStatus.PUBLISHED || q.getStatus() == QuestionStatus.ARCHIVED)
+                .count();
+        return new BankVersionSummary(trimmedBank, "PUBLISHED", targetChapters.size(), activeQuestionCount, now);
+    }
+
+    private List<QuestionEntity> promoteBankToPublished(
+            String bankVersion,
+            List<ChapterEntity> chaptersScope,
+            List<QuestionEntity> allTheory,
+            UUID userId,
+            LocalDateTime now
+    ) {
+        List<ChapterEntity> targetChapters = chaptersScope.stream()
+                .filter(c -> c.getMetadata() != null && bankVersion.equals(c.getMetadata().get("bankVersion")))
+                .toList();
+        List<ChapterEntity> changedChapters = new ArrayList<>();
+        for (ChapterEntity ch : targetChapters) {
+            if (ch.getStatus() != ChapterStatus.PUBLISHED) {
+                ch.setStatus(ChapterStatus.PUBLISHED);
+                ch.setUpdatedBy(userId);
+                ch.setUpdatedAt(now);
+                changedChapters.add(ch);
+            }
+        }
+        if (!changedChapters.isEmpty()) {
+            chapterRepository.saveAll(changedChapters);
+        }
+
+        // Only publish the latest version per logical question within this bankVersion
+        Map<UUID, QuestionEntity> latestByLogical = new LinkedHashMap<>();
+        for (QuestionEntity q : allTheory) {
+            if (q.getDeletedAt() != null || q.getMetadata() == null || !bankVersion.equals(q.getMetadata().get("bankVersion"))) {
+                continue;
+            }
+            if (q.getStatus() != QuestionStatus.PUBLISHED && q.getStatus() != QuestionStatus.ARCHIVED) {
+                continue;
+            }
+            UUID logicalId = parseUuid(q.getMetadata().get("logicalQuestionId"));
+            if (logicalId == null) {
+                logicalId = q.getId();
+            }
+            QuestionEntity cur = latestByLogical.get(logicalId);
+            if (cur == null || resolveVersionNumber(q.getMetadata()) >= resolveVersionNumber(cur.getMetadata())) {
+                latestByLogical.put(logicalId, q);
+            }
+        }
+
+        List<QuestionEntity> promotedQuestions = new ArrayList<>(latestByLogical.values());
+        List<QuestionEntity> dirtyQuestions = new ArrayList<>();
+        List<UUID> dirtyQuestionIds = new ArrayList<>();
+        for (QuestionEntity q : promotedQuestions) {
+            if (q.getStatus() != QuestionStatus.PUBLISHED) {
+                q.setStatus(QuestionStatus.PUBLISHED);
+                q.setUpdatedBy(userId);
+                q.setUpdatedAt(now);
+                dirtyQuestions.add(q);
+                dirtyQuestionIds.add(q.getId());
+            }
+        }
+        if (!dirtyQuestions.isEmpty()) {
+            questionRepository.saveAll(dirtyQuestions);
+            List<QuestionOptionEntity> options = questionOptionRepository.findByQuestionIdInAndDeletedAtIsNull(dirtyQuestionIds);
+            for (QuestionOptionEntity opt : options) {
+                if (opt.getStatus() != QuestionStatus.PUBLISHED) {
+                    opt.setStatus(QuestionStatus.PUBLISHED);
+                    opt.setUpdatedBy(userId);
+                    opt.setUpdatedAt(now);
+                }
+            }
+            if (!options.isEmpty()) {
+                questionOptionRepository.saveAll(options);
+            }
+        }
+        return promotedQuestions;
+    }
+
+    private static String validateBankVersionParam(String bankVersion) {
+        if (bankVersion == null || !bankVersion.trim().matches("[A-Za-z0-9._:-]{1,128}")) {
+            throw new BusinessValidationException("Mã phiên bản ngân hàng (bankVersion) không hợp lệ.");
+        }
+        return bankVersion.trim();
     }
 
     private List<String> normalizeLicenses(List<String> raw) {

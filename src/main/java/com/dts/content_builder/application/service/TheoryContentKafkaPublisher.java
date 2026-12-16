@@ -75,6 +75,10 @@ public class TheoryContentKafkaPublisher {
     }
 
     public void publishQuestionPublishedAfterCommit(QuestionEntity question, UUID previousQuestionId) {
+        publishQuestionPublishedAfterCommit(question, previousQuestionId, null);
+    }
+
+    public void publishQuestionPublishedAfterCommit(QuestionEntity question, UUID previousQuestionId, Boolean activateBank) {
         if (question == null || question.getType() == QuestionType.SIMULATION) {
             return;
         }
@@ -87,7 +91,8 @@ public class TheoryContentKafkaPublisher {
                 previousQuestionId,
                 null,
                 options,
-                binding
+                binding,
+                activateBank
         );
         if (event != null) {
             sendAfterCommit(question.getId().toString(), event);
@@ -128,6 +133,10 @@ public class TheoryContentKafkaPublisher {
     }
 
     public void publishChapterEventAfterCommit(ChapterEntity chapter, String eventType) {
+        publishChapterEventAfterCommit(chapter, eventType, null);
+    }
+
+    public void publishChapterEventAfterCommit(ChapterEntity chapter, String eventType, Boolean activateBank) {
         if (chapter == null || isSimulationChapter(chapter)) {
             return;
         }
@@ -155,9 +164,44 @@ public class TheoryContentKafkaPublisher {
                 chapterNumber,
                 chapter.getTitle(),
                 chapter.getStatus() == null ? null : chapter.getStatus().name(),
-                null
+                null,
+                activateBank
         );
         sendAfterCommit(chapter.getId().toString(), event);
+    }
+
+    public void publishBankLifecycleEventAfterCommit(String eventType, String bankVersion, Boolean activateBank) {
+        if (bankVersion == null || bankVersion.isBlank() || eventType == null || eventType.isBlank()) {
+            return;
+        }
+        String trimmedBank = bankVersion.trim();
+        TheoryContentSyncEvent event = new TheoryContentSyncEvent(
+                UUID.randomUUID(),
+                eventType,
+                Instant.now(),
+                null,
+                null,
+                null,
+                null,
+                trimmedBank,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                activateBank
+        );
+        sendAfterCommit(trimmedBank, event);
     }
 
     @Transactional(readOnly = true)
@@ -305,6 +349,18 @@ public class TheoryContentKafkaPublisher {
             List<QuestionOptionEntity> rawOptions,
             ChapterBinding binding
     ) {
+        return toQuestionEvent(eventType, question, previousQuestionId, replacedByQuestionId, rawOptions, binding, null);
+    }
+
+    private TheoryContentSyncEvent toQuestionEvent(
+            String eventType,
+            QuestionEntity question,
+            UUID previousQuestionId,
+            UUID replacedByQuestionId,
+            List<QuestionOptionEntity> rawOptions,
+            ChapterBinding binding,
+            Boolean activateBank
+    ) {
         if (rawOptions == null || rawOptions.size() < 2) {
             return null;
         }
@@ -356,7 +412,8 @@ public class TheoryContentKafkaPublisher {
                 binding.chapterNumber(),
                 binding.chapterTitle(),
                 binding.chapterStatus(),
-                replacedByQuestionId
+                replacedByQuestionId,
+                activateBank
         );
     }
 
