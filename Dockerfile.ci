@@ -1,0 +1,14 @@
+FROM ibm-semeru-runtimes:open-21-jre AS runtime
+WORKDIR /app
+
+# Create non-root user for security
+RUN groupadd --system appgroup && useradd --system --gid appgroup appuser
+
+# Copy pre-built executable JAR from CI Gradle build step (avoids duplicate Maven Central downloads)
+COPY build/libs/*.jar app.jar
+
+RUN chown appuser:appgroup app.jar
+USER appuser
+
+EXPOSE 8082
+ENTRYPOINT ["java", "-jar", "app.jar"]

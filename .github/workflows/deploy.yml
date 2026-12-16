@@ -52,7 +52,8 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - run: |
-          docker build -t $IMAGE:latest -t $IMAGE:${{ github.sha }} .
+          rm -f build/libs/*-plain.jar
+          docker build -f Dockerfile.ci -t $IMAGE:latest -t $IMAGE:${{ github.sha }} .
           docker push $IMAGE:latest
           docker push $IMAGE:${{ github.sha }}
 
